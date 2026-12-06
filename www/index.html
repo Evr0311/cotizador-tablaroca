@@ -804,6 +804,21 @@
     .hub-card-btn:hover { border-color: var(--navy); background: #eff6ff; }
     .hub-card-btn.primary { background: var(--navy); border-color: var(--navy); color: #ffffff; }
     .hub-card-btn.primary:hover { background: var(--navy-hover); }
+        body.start-mode .app-header,
+    body.start-mode .tab-view {
+      display: none !important;
+    }
+    body.start-mode .main-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    body.start-mode #home-hub {
+      width: 100%;
+      max-width: 560px;
+      margin: 0 auto;
+        }
     
   </style>
 </head>
@@ -3305,37 +3320,35 @@
       });
 
       refreshSavedQuotesDropdown();
-            // =========================================================================
-      // ANIMACIÓN DE ENTRADA Y MENÚ INICIAL (NUEVA / GUARDADAS)
+                // =========================================================================
+      // ANIMACIÓN DE ENTRADA Y PANTALLA INICIAL (NUEVA / GUARDADAS)
       // =========================================================================
       (function initSplashAndHub() {
         var splash = document.getElementById('splash-screen');
         var vid = document.getElementById('splash-video');
-        var btnSave = document.getElementById('btn-save-quote');
-     if (btnSave) {
-       btnSave.addEventListener('click', function () {
-         setTimeout(renderHubSavedList, 100);
-       });
-     }
-        
 
-       function closeSplash() {
-       if (!splash || splash.classList.contains('fade-out')) return;
-       splash.classList.add('fade-out');
-       splash.style.pointerEvents = 'none';
-       setTimeout(function () {
-         if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
-       }, 650);
-             }
-        
+        function closeSplash() {
+          if (!splash || splash.classList.contains('fade-out')) return;
+          splash.classList.add('fade-out');
+          splash.style.pointerEvents = 'none';
+          setTimeout(function () {
+            if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
+          }, 650);
+        }
 
         if (vid) {
           vid.addEventListener('ended', closeSplash);
           vid.addEventListener('error', function () { setTimeout(closeSplash, 1600); });
         }
-        // Cierre automático garantizado a los 2.6 segundos aunque el video no se reproduzca
         setTimeout(closeSplash, 2600);
         if (splash) splash.addEventListener('click', closeSplash);
+
+        function abrirCotizador() {
+          document.body.classList.remove('start-mode');
+          var hub = document.getElementById('home-hub');
+          if (hub) hub.classList.add('hidden');
+          if (typeof resizeCanvas === 'function') resizeCanvas();
+        }
 
         function renderHubSavedList() {
           var list = typeof readSavedQuotes === 'function' ? readSavedQuotes() : [];
@@ -3368,32 +3381,39 @@
               if (typeof loadSavedQuoteById === 'function') {
                 loadSavedQuoteById(btn.getAttribute('data-qid'));
               }
+              abrirCotizador();
               document.querySelector('.nav-tab-btn[data-tab="cotizacion"]').click();
             });
           });
         }
 
-        document.getElementById('btn-hub-new').addEventListener('click', function () {
+        document.getElementById('btn-hub-new').onclick = function () {
           if (typeof startNewClientQuote === 'function') startNewClientQuote();
+          abrirCotizador();
           document.querySelector('.nav-tab-btn[data-tab="cotizacion"]').click();
           var inp = document.getElementById('inp-client-name');
           if (inp) inp.focus();
-        });
+        };
 
-        document.getElementById('btn-hub-saved').addEventListener('click', function () {
+        document.getElementById('btn-hub-saved').onclick = function () {
           renderHubSavedList();
-          var box = document.getElementById('hub-saved-list');
-          box.classList.toggle('hidden');
-        });
+          document.getElementById('hub-saved-list').classList.remove('hidden');
+        };
 
-        document.getElementById('btn-toggle-hub').addEventListener('click', function () {
-          var body = document.getElementById('home-hub-body');
-          var isHidden = body.classList.toggle('hidden');
-          this.textContent = isHidden ? 'Mostrar menú inicio' : 'Ocultar menú inicio';
-        });
+        document.getElementById('btn-toggle-hub').onclick = function () {
+          abrirCotizador();
+        };
+
+        var btnSave = document.getElementById('btn-save-quote');
+        if (btnSave) {
+          btnSave.addEventListener('click', function () {
+            setTimeout(renderHubSavedList, 100);
+          });
+        }
 
         renderHubSavedList();
       })();
+      
             
       renderElementsList();
       syncInspectorUI();
