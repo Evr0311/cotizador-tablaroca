@@ -531,7 +531,7 @@
       width: 100%;
       height: 100%;
       flex: 1 1 auto;
-      cursor: crosshair;
+      cursor: pointer;
       touch-action: none;
     }
 
@@ -1329,6 +1329,7 @@
               <div class="field">
                 <label for="l2d-system">Tipo de Sistema Constructivo</label>
                 <select id="l2d-system">
+                  <option value="muro_existente">Muro Existente (Ya Construido - Referencia)</option>
                   <option value="muro_2c">Muro Tablaroca 2 Caras</option>
                   <option value="muro_1c">Muro Tablaroca 1 Cara (Forro)</option>
                   <option value="durock">Muro Exterior Durock</option>
@@ -1437,6 +1438,7 @@
                 <div class="field">
                   <label for="fs2d-system">Sistema</label>
                   <select id="fs2d-system">
+                    <option value="muro_existente">Muro Existente (Ya Construido)</option>
                     <option value="muro_2c">Tablaroca 2 Caras</option>
                     <option value="muro_1c">Tablaroca 1 Cara</option>
                     <option value="durock">Durock Exterior</option>
@@ -1463,7 +1465,7 @@
                 <button type="button" id="fs2d-zoom-reset" class="btn btn-sm">Centrar</button>
               </div>
               <div id="fs2d-info-pill" style="background:rgba(15,41,74,0.92);color:#fcd34d;padding:6px 10px;border-radius:9px;font-size:11px;font-weight:700;">
-                Arrastra A o B para estirar • Arrastra el centro para mover muro
+                Toca una línea para editar • Arrastra A/B o el centro para mover
               </div>
             </div>
           </div>
@@ -1998,6 +2000,13 @@
           var y0 = el.y - el.h / 2, y1 = el.y + el.h / 2;
           var z0 = el.z - el.d / 2, z1 = el.z + el.d / 2;
 
+          if (el.isExistingWall) {
+            if (layers.muros) {
+              drawBox3D(x0, y0, z0, x1, y1, z1, { front: '#c8bfb2', top: '#d8d0c5', side: '#b3a899', back: '#b3a899', stroke: isSel ? '#10b981' : '#78716c', lineWidth: isSel ? 2.4 : 1.3 }, [4, 3], el.id);
+            }
+            return;
+          }
+
           if (el.type === 'rod') {
             drawBox3D(x0, y0, z0, x1, y1, z1, { front: '#cbd5e1', top: '#f8fafc', side: '#64748b', stroke: isSel ? '#10b981' : '#334155', lineWidth: isSel ? 2.4 : 1.2 }, null, el.id);
             return;
@@ -2186,7 +2195,7 @@
         document.getElementById('elements-count').textContent = elements.length;
         list.innerHTML = elements.map(function (el) {
           var selCls = el.id === selectedId ? ' selected' : '';
-          var badge = el.type === 'rod' ? (el.w * 100).toFixed(0) + ' cm' : (el.w * 100).toFixed(0) + '×' + (el.h * 100).toFixed(0) + '×' + (el.d * 100).toFixed(0) + ' cm';
+          var badge = el.isExistingWall ? 'Existente' : (el.type === 'rod' ? (el.w * 100).toFixed(0) + ' cm' : (el.w * 100).toFixed(0) + '×' + (el.h * 100).toFixed(0) + '×' + (el.d * 100).toFixed(0) + ' cm');
           return '<button type="button" class="el-item' + selCls + '" data-id="' + el.id + '"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(el.name) + '</span><span class="el-badge">' + badge + '</span></button>';
         }).join('');
         list.querySelectorAll('.el-item').forEach(function (btn) {
@@ -2247,7 +2256,7 @@
       function renderCutLists() {
         var metalRows = [], boardRows = [];
         elements.forEach(function (el) {
-          if (el.type === 'rod') return;
+          if (el.isExistingWall || el.type === 'rod') return;
           var travCm = Math.max(10, (el.d * 100 - 6.5)).toFixed(1);
           if (el.type === 'shelf') {
             var crossCount = Math.ceil(el.w / studSpacing) + 1;
@@ -2294,10 +2303,12 @@
         var bInfo = BOARD_INFO[boardType] || BOARD_INFO.tablaroca_std;
         var wastePct = Math.max(0, parseFloat(document.getElementById('inp-waste').value) || 0);
         var wasteFactor = 1 + wastePct / 100;
-        var totalBoardArea = 0, totalTrackMeters = 0, totalStudMeters = 0, totalCornerMeters = 0, rodCount = 0, cal20Count = 0;
+        var totalBoardArea = 0, totalTrackMeters = 0, totalStudMeters = 0, totalCornerMeters = 0, rodCount = 0, cal20Count = 0, newWorkCount = 0;
 
         elements.forEach(function (el) {
+          if (el.isExistingWall) return;
           if (el.type === 'rod') { rodCount += 1; return; }
+          newWorkCount += 1;
           if (el.gauge === '20') cal20Count += 1;
           if (el.faces > 0) {
             if (el.type === 'shelf') totalBoardArea += (el.w * el.d * el.faces) + (el.faces === 2 ? el.w * el.h : 0);
@@ -2315,10 +2326,10 @@
         var studs = totalStudMeters > 0 ? Math.max(1, Math.ceil((totalStudMeters * wasteFactor) / 3.05)) : 0;
         var cornerBeads = totalCornerMeters > 0 ? Math.max(1, Math.ceil((totalCornerMeters * wasteFactor) / 3.05)) : 0;
         var kits = Math.max(1, Math.ceil(totalBoardArea / 14));
-        var heavy = cal20Count > (elements.length / 2);
+        var heavy = newWorkCount > 0 && cal20Count > (newWorkCount / 2);
         var gMult = heavy ? 1.38 : 1.0;
 
-        var autoMap = { sheets: sheets, tracks: tracks, studs: studs, cornerBeads: cornerBeads, screws: elements.length > 0 ? kits : 0, compound: totalBoardArea > 0 ? kits : 0, boardArea: Number(totalBoardArea.toFixed(2)), rodCount: rodCount };
+        var autoMap = { sheets: sheets, tracks: tracks, studs: studs, cornerBeads: cornerBeads, screws: newWorkCount > 0 ? kits : 0, compound: totalBoardArea > 0 ? kits : 0, boardArea: Number(totalBoardArea.toFixed(2)), rodCount: rodCount };
 
         quoteRows.forEach(function (row) {
           if (row.id === 'board') { if (!row.manualName) row.name = 'Panel de ' + bInfo.label + ' (1.22 × 2.44 m)'; if (!row.manualPrice) row.price = bInfo.pricePerSheet; }
@@ -2375,7 +2386,8 @@
         document.getElementById('prop-warranty-display').textContent = warranty || '1 año en instalación';
         document.getElementById('prop-notes-display').textContent = notes || 'Sin observaciones adicionales';
         document.getElementById('prop-date').textContent = new Date().toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' });
-        document.getElementById('prop-specs').innerHTML = '• <strong>Material:</strong> ' + bInfo.label + ' | Piezas activas: ' + elements.length;
+        var activeNewPieces = elements.filter(function (e) { return !e.isExistingWall; }).length;
+        document.getElementById('prop-specs').innerHTML = '• <strong>Material:</strong> ' + bInfo.label + ' | Piezas nuevas: ' + activeNewPieces;
 
         var activeRows = quoteRows.filter(function (r) { return (Number(r.qty) || 0) > 0 && r.name; });
         document.getElementById('prop-tbody').innerHTML = activeRows.map(function (r) {
@@ -2419,12 +2431,11 @@
       }
 
       // =====================================================================
-      // MOTOR CAD 2D PROFESIONAL:
-      // - Trazo exacto por teclado + flechas (↑ ↓ ← →)
-      // - Cruce automático en "T" / "+" al caer sobre otro muro
-      // - Arrastrar extremos A/B o mover muro completo desde el centro
-      // - Pinch-to-zoom con 2 dedos y panorámica fluida
-      // - Undo / Redo multi-paso y detección de área cerrada (Plafón)
+      // MOTOR CAD 2D CORREGIDO:
+      // - Sin trazos accidentales al tocar o seleccionar
+      // - Sin desajuste de medidas al tocar o arrastrar
+      // - Soporte de Muro Existente (Ya Construido) sin cotizar como obra nueva
+      // - Pinch-to-zoom con 2 dedos, flechas de medida, cruce en T y plafón
       // =====================================================================
       var lines2D = [];
       var undoStack2D = [];
@@ -2443,8 +2454,8 @@
         startX: 0, startY: 0,
         curX: 0, curY: 0,
         lastEndX: null, lastEndY: null,
-        draggingEndpoint: null, // { lineId, endKey: 'start' | 'end' }
-        draggingBody: null,     // { lineId, startPointerWorldX, startPointerWorldY, origX1, origY1, origX2, origY2 }
+        draggingEndpoint: null, // { lineId, endKey, startClientX, startClientY, moved }
+        draggingBody: null,     // { lineId, startClientX, startClientY, startWorldX, startWorldY, origX1, origY1, origX2, origY2, moved }
         panning: false, panStartX: 0, panStartY: 0, origPanX: 0, origPanY: 0,
         downClientX: 0, downClientY: 0
       };
@@ -2509,12 +2520,11 @@
           wx = Math.round(wx * 20) / 20;
           wy = Math.round(wy * 20) / 20;
         }
-        return { x: Number(wx.toFixed(2)), y: Number(wy.toFixed(2)) };
+        return { x: Number(wx.toFixed(3)), y: Number(wy.toFixed(3)) };
       }
 
-      // Snap inteligente a extremos (endpoints) y también a cuerpo de línea (para cruce automático en T)
       function findSmartSnap2D(sx, sy, w, h, excludeLineId) {
-        var thresholdPx = 18;
+        var thresholdPx = 16;
         var bestEndpoint = null;
         var bestEpDist = thresholdPx;
 
@@ -2533,9 +2543,8 @@
         }
         if (bestEndpoint) return bestEndpoint;
 
-        // Buscar snap sobre el cuerpo de una línea existente (Cruce T)
         var bestBody = null;
-        var bestBodyDist = 14;
+        var bestBodyDist = 12;
         for (var k = 0; k < lines2D.length; k++) {
           var seg = lines2D[k];
           if (excludeLineId && seg.id === excludeLineId) continue;
@@ -2562,7 +2571,6 @@
         return { x: g.x, y: g.y, kind: 'grid' };
       }
 
-      // Parte automáticamente cualquier muro existente si un punto cae sobre su tramo interior (Cruce en T)
       function autoSplitLineAtPoint(px, py, skipLineId) {
         var didSplit = false;
         for (var i = 0; i < lines2D.length; i++) {
@@ -2574,7 +2582,7 @@
           var t = ((px - l.x1) * dx + (py - l.y1) * dy) / lenSq;
           if (t > 0.04 && t < 0.96) {
             var projX = l.x1 + t * dx, projY = l.y1 + t * dy;
-            if (Math.hypot(px - projX, py - projY) <= 0.03) {
+            if (Math.hypot(px - projX, py - projY) <= 0.025) {
               var oldX2 = l.x2, oldY2 = l.y2;
               l.x2 = Number(px.toFixed(3));
               l.y2 = Number(py.toFixed(3));
@@ -2601,7 +2609,7 @@
       }
 
       function hitTestEndpoints(sx, sy, w, h) {
-        var radiusPx = 19;
+        var radiusPx = 18;
         var ordered = lines2D.slice().sort(function (a, b) {
           if (a.id === selectedLine2D) return -1;
           if (b.id === selectedLine2D) return 1;
@@ -2618,7 +2626,7 @@
       }
 
       function hitTestLine2D(sx, sy, w, h) {
-        var bestId = null, bestDist = 18;
+        var bestId = null, bestDist = 16;
         lines2D.forEach(function (l) {
           var p1 = worldToScreen2D(l.x1, l.y1, w, h);
           var p2 = worldToScreen2D(l.x2, l.y2, w, h);
@@ -2634,7 +2642,6 @@
         return bestId;
       }
 
-      // Detecta si los muros forman un polígono / cuarto cerrado y calcula su área (m²) y centro
       function computeClosedRoomArea2D() {
         if (lines2D.length < 3) return null;
         var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
@@ -2656,7 +2663,6 @@
         var allClosed = keys.every(function (k) { return degreeMap[k] >= 2; });
         if (!allClosed) return null;
 
-        // Ordenar vértices por ángulo alrededor del centroide para calcular área por fórmula Shoelace
         var cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
         var pts = keys.map(function (k) {
           var parts = k.split(',');
@@ -2748,8 +2754,7 @@
         ctx2D.restore();
       }
 
-      // Acotación arquitectónica con líneas de extensión y etiqueta rotada paralela al muro
-      function drawArchDimension2D(p1, p2, text, isSel) {
+      function drawArchDimension2D(p1, p2, text, isSel, isExisting) {
         var dx = p2.sx - p1.sx, dy = p2.sy - p1.sy;
         var pxLen = Math.hypot(dx, dy);
         if (pxLen < 22) return;
@@ -2761,7 +2766,7 @@
         var d2x = p2.sx + nx * offset, d2y = p2.sy + ny * offset;
 
         ctx2D.save();
-        ctx2D.strokeStyle = isSel ? '#059669' : '#64748b';
+        ctx2D.strokeStyle = isSel ? '#059669' : (isExisting ? '#78716c' : '#64748b');
         ctx2D.lineWidth = 1;
         ctx2D.setLineDash([3, 3]);
         ctx2D.beginPath();
@@ -2777,7 +2782,6 @@
         ctx2D.lineTo(d2x, d2y);
         ctx2D.stroke();
 
-        // Ticks diagonales estilo CAD en extremos de cota
         [ [d1x, d1y], [d2x, d2y] ].forEach(function (pt) {
           ctx2D.beginPath();
           ctx2D.moveTo(pt[0] - 4, pt[1] - 4);
@@ -2793,7 +2797,7 @@
         ctx2D.rotate(textAngle);
         ctx2D.font = 'bold 10px sans-serif';
         var tw = ctx2D.measureText(text).width + 10;
-        ctx2D.fillStyle = isSel ? '#065f46' : 'rgba(15, 41, 74, 0.90)';
+        ctx2D.fillStyle = isSel ? '#065f46' : (isExisting ? 'rgba(120, 113, 108, 0.92)' : 'rgba(15, 41, 74, 0.90)');
         if (ctx2D.roundRect) {
           ctx2D.beginPath(); ctx2D.roundRect(-tw / 2, -9, tw, 17, 4); ctx2D.fill();
         } else {
@@ -2839,7 +2843,6 @@
           ctx2D.beginPath(); ctx2D.moveTo(0, gy1); ctx2D.lineTo(w, gy1); ctx2D.stroke();
         }
 
-        // Sombreado de área cerrada (Plafón / Cuarto) si se detecta perímetro cerrado
         var room = computeClosedRoomArea2D();
         var roomBox = document.getElementById('l2d-room-box');
         var roomInfo = document.getElementById('l2d-room-info');
@@ -2876,26 +2879,31 @@
         var totalLin = 0, totalArea = 0;
         lines2D.forEach(function (l) {
           var len = getLineLen(l);
-          totalLin += len;
-          totalArea += len * l.height * (l.system === 'muro_2c' ? 2 : 1);
+          var isExisting = l.system === 'muro_existente';
+          if (!isExisting) {
+            totalLin += len;
+            totalArea += len * l.height * (l.system === 'muro_2c' ? 2 : 1);
+          }
           var p1 = worldToScreen2D(l.x1, l.y1, w, h);
           var p2 = worldToScreen2D(l.x2, l.y2, w, h);
           var isSel = l.id === selectedLine2D;
 
           ctx2D.save();
-          ctx2D.strokeStyle = isSel ? '#059669' : '#0f294a';
+          ctx2D.strokeStyle = isSel ? '#059669' : (isExisting ? '#78716c' : '#0f294a');
           ctx2D.lineWidth = Math.max(5, Math.min(14, l.depth * ppm * 0.25));
           ctx2D.lineCap = 'round';
+          if (isExisting && !isSel) ctx2D.setLineDash([10, 5]);
           ctx2D.beginPath(); ctx2D.moveTo(p1.sx, p1.sy); ctx2D.lineTo(p2.sx, p2.sy); ctx2D.stroke();
+          ctx2D.setLineDash([]);
 
           var rPt = isSel ? 8.5 : 5.5;
-          ctx2D.fillStyle = isSel ? '#f59e0b' : '#dc2626';
+          ctx2D.fillStyle = isSel ? '#f59e0b' : (isExisting ? '#78716c' : '#dc2626');
           ctx2D.strokeStyle = '#ffffff';
           ctx2D.lineWidth = 2;
           ctx2D.beginPath(); ctx2D.arc(p1.sx, p1.sy, rPt, 0, Math.PI * 2); ctx2D.fill();
           if (isSel) ctx2D.stroke();
 
-          ctx2D.fillStyle = isSel ? '#10b981' : '#dc2626';
+          ctx2D.fillStyle = isSel ? '#10b981' : (isExisting ? '#78716c' : '#dc2626');
           ctx2D.beginPath(); ctx2D.arc(p2.sx, p2.sy, rPt, 0, Math.PI * 2); ctx2D.fill();
           if (isSel) ctx2D.stroke();
 
@@ -2908,12 +2916,11 @@
           }
           ctx2D.restore();
 
-          var labelTxt = len.toFixed(2) + ' m (' + Math.round(len * 100) + ' cm)';
-          drawArchDimension2D(p1, p2, labelTxt, isSel);
+          var labelTxt = len.toFixed(2) + ' m (' + Math.round(len * 100) + ' cm)' + (isExisting ? ' · Exist.' : '');
+          drawArchDimension2D(p1, p2, labelTxt, isSel, isExisting);
         });
 
-        // Marcador del punto final activo para encadenado por flechas o dedo
-        if (draw2DState.lastEndX !== null && !draw2DState.active) {
+        if (draw2DState.lastEndX !== null && !draw2DState.active && tool2D === 'draw') {
           var lp = worldToScreen2D(draw2DState.lastEndX, draw2DState.lastEndY, w, h);
           ctx2D.save();
           ctx2D.strokeStyle = '#059669'; ctx2D.lineWidth = 2.2;
@@ -2955,7 +2962,7 @@
         }
 
         drawRulers2D(w, h);
-        document.getElementById('l2d-summary-badge').textContent = 'Total lineal: ' + totalLin.toFixed(2) + ' m | Área est.: ' + totalArea.toFixed(2) + ' m²';
+        document.getElementById('l2d-summary-badge').textContent = 'Obra nueva: ' + totalLin.toFixed(2) + ' m | Área: ' + totalArea.toFixed(2) + ' m²';
       }
 
       function open2DEditorsForSelected() {
@@ -2966,7 +2973,7 @@
         if (!selObj) {
           if (box) box.classList.add('hidden');
           if (drawer) drawer.classList.remove('open');
-          if (pill) pill.textContent = 'Arrastra A o B para estirar • Arrastra el centro para mover muro';
+          if (pill) pill.textContent = 'Toca una línea para editar • Arrastra A/B o el centro para mover';
           return;
         }
         var lenM = getLineLen(selObj);
@@ -2994,7 +3001,7 @@
         if (inpInterFs && document.activeElement !== inpInterFs) inpInterFs.value = halfCm;
 
         if (pill) {
-          pill.textContent = selObj.label + ': ' + lenM.toFixed(2) + ' m • Arrastra A/B o el centro';
+          pill.textContent = selObj.label + ': ' + lenM.toFixed(2) + ' m (' + Math.round(lenM * 100) + ' cm)';
         }
       }
 
@@ -3006,7 +3013,8 @@
           list.innerHTML = lines2D.map(function (l) {
             var sel = l.id === selectedLine2D ? ' selected' : '';
             var lenM = getLineLen(l);
-            return '<button type="button" class="el-item' + sel + '" data-l2d="' + l.id + '"><span>' + escapeHtml(l.label) + '</span><span class="el-badge">' + lenM.toFixed(2) + ' m (' + Math.round(lenM * 100) + ' cm)</span></button>';
+            var tag = l.system === 'muro_existente' ? ' · Exist.' : '';
+            return '<button type="button" class="el-item' + sel + '" data-l2d="' + l.id + '"><span>' + escapeHtml(l.label) + escapeHtml(tag) + '</span><span class="el-badge">' + lenM.toFixed(2) + ' m (' + Math.round(lenM * 100) + ' cm)</span></button>';
           }).join('');
           list.querySelectorAll('.el-item').forEach(function (b) {
             b.addEventListener('click', function () {
@@ -3025,7 +3033,6 @@
         draw2DState.active = false;
         draw2DState.draggingEndpoint = null;
         draw2DState.draggingBody = null;
-        if (mode === 'select') draw2DState.lastEndX = null;
         ['fs2d-tool-select', 'norm2d-tool-select'].forEach(function (id) {
           var el = document.getElementById(id); if (el) el.classList.toggle('active', mode === 'select');
         });
@@ -3036,7 +3043,6 @@
         render2DPlanner();
       }
 
-      // Trazo encadenado por medida exacta y flechas
       function traceExactSegment2D(valRaw, unitRaw) {
         var num = parseFloat(valRaw);
         if (isNaN(num) || num <= 0) { showToast('Ingresa una medida válida'); return; }
@@ -3095,7 +3101,7 @@
         showToast('Punto de inicio reiniciado');
       });
 
-      // GESTOS TÁCTILES / PUNTERO EN CANVAS 2D (CON PINCH-TO-ZOOM Y ARRASTRE DE CUERPO O EXTREMOS)
+      // GESTOS TÁCTILES / PUNTERO EN CANVAS 2D (SIN TRAZOS ACCIDENTALES NI DESAJUSTES)
       canvas2D.addEventListener('pointerdown', function (e) {
         activeTouches2D[e.pointerId] = { x: e.clientX, y: e.clientY };
         var keys = Object.keys(activeTouches2D);
@@ -3116,49 +3122,54 @@
         draw2DState.downClientX = e.clientX;
         draw2DState.downClientY = e.clientY;
 
-        // 1. Verificar si tocó extremo A o B
+        // 1. Verificar si tocó extremo A o B (solo altera medidas si se arrastra > 12 px)
         var epHit = hitTestEndpoints(sx, sy, canvas2D.width, canvas2D.height);
-        if (epHit) {
-          pushHistory2D();
+        if (epHit && tool2D === 'select') {
           selectedLine2D = epHit.lineId;
-          draw2DState.draggingEndpoint = epHit;
+          draw2DState.draggingEndpoint = {
+            lineId: epHit.lineId,
+            endKey: epHit.endKey,
+            startClientX: e.clientX,
+            startClientY: e.clientY,
+            moved: false,
+            snapshotSaved: false
+          };
           sync2DListAndEditor();
           render2DPlanner();
           return;
         }
 
-        // 2. Si está en modo Dibujar, iniciar trazo libre/ortogonal
+        // 2. Si está en modo Dibujar Dedo, preparar trazo solo si arrastra conscientemente
         if (tool2D === 'draw') {
           var startPt = (draw2DState.lastEndX !== null && draw2DState.lastEndY !== null)
             ? { x: draw2DState.lastEndX, y: draw2DState.lastEndY }
             : findSmartSnap2D(sx, sy, canvas2D.width, canvas2D.height, null);
-          var endPt = findSmartSnap2D(sx, sy, canvas2D.width, canvas2D.height, null);
-          var snapped = applyOrthoSnap(startPt.x, startPt.y, endPt.x, endPt.y);
-          activeSnapPoint = (endPt.kind === 'endpoint' || endPt.kind === 'tee') ? endPt : null;
           draw2DState.active = true;
           draw2DState.startX = startPt.x;
           draw2DState.startY = startPt.y;
-          draw2DState.curX = snapped.x;
-          draw2DState.curY = snapped.y;
+          draw2DState.curX = startPt.x;
+          draw2DState.curY = startPt.y;
           render2DPlanner();
           return;
         }
 
-        // 3. Si tocó el cuerpo de una línea existente en modo Seleccionar: seleccionarla y permitir moverla completa
+        // 3. Si tocó una línea existente en modo Seleccionar: seleccionar sin alterar medidas; mover si arrastra > 12 px
         var hitId = hitTestLine2D(sx, sy, canvas2D.width, canvas2D.height);
         if (hitId) {
           selectedLine2D = hitId;
           var lineObj = lines2D.find(function (l) { return l.id === hitId; });
           if (lineObj) {
-            pushHistory2D();
             var wStart = screenToWorld2D(sx, sy, canvas2D.width, canvas2D.height, false);
             draw2DState.draggingBody = {
               lineId: hitId,
+              startClientX: e.clientX,
+              startClientY: e.clientY,
               startWorldX: wStart.x,
               startWorldY: wStart.y,
               origX1: lineObj.x1, origY1: lineObj.y1,
               origX2: lineObj.x2, origY2: lineObj.y2,
-              moved: false
+              moved: false,
+              snapshotSaved: false
             };
           }
           sync2DListAndEditor();
@@ -3166,7 +3177,7 @@
           return;
         }
 
-        // 4. Si tocó espacio vacío: panorámica (mover el lienzo)
+        // 4. Panorámica del lienzo
         draw2DState.panning = true;
         draw2DState.panStartX = e.clientX;
         draw2DState.panStartY = e.clientY;
@@ -3191,6 +3202,14 @@
         var sx = e.clientX - r.left, sy = e.clientY - r.top;
 
         if (draw2DState.draggingEndpoint) {
+          var pxMoved = Math.hypot(e.clientX - draw2DState.draggingEndpoint.startClientX, e.clientY - draw2DState.draggingEndpoint.startClientY);
+          if (!draw2DState.draggingEndpoint.moved && pxMoved < 12) return;
+          if (!draw2DState.draggingEndpoint.snapshotSaved) {
+            pushHistory2D();
+            draw2DState.draggingEndpoint.snapshotSaved = true;
+          }
+          draw2DState.draggingEndpoint.moved = true;
+
           var lineObj = lines2D.find(function (l) { return l.id === draw2DState.draggingEndpoint.lineId; });
           if (lineObj) {
             var anchorX = draw2DState.draggingEndpoint.endKey === 'start' ? lineObj.x2 : lineObj.x1;
@@ -3213,12 +3232,19 @@
         }
 
         if (draw2DState.draggingBody) {
+          var bPxMoved = Math.hypot(e.clientX - draw2DState.draggingBody.startClientX, e.clientY - draw2DState.draggingBody.startClientY);
+          if (!draw2DState.draggingBody.moved && bPxMoved < 12) return;
+          if (!draw2DState.draggingBody.snapshotSaved) {
+            pushHistory2D();
+            draw2DState.draggingBody.snapshotSaved = true;
+          }
+          draw2DState.draggingBody.moved = true;
+
           var bLine = lines2D.find(function (l) { return l.id === draw2DState.draggingBody.lineId; });
           if (bLine) {
             var wCur = screenToWorld2D(sx, sy, canvas2D.width, canvas2D.height, false);
             var dx = Math.round((wCur.x - draw2DState.draggingBody.startWorldX) * 20) / 20;
             var dy = Math.round((wCur.y - draw2DState.draggingBody.startWorldY) * 20) / 20;
-            if (Math.abs(dx) >= 0.05 || Math.abs(dy) >= 0.05) draw2DState.draggingBody.moved = true;
             bLine.x1 = Number((draw2DState.draggingBody.origX1 + dx).toFixed(3));
             bLine.y1 = Number((draw2DState.draggingBody.origY1 + dy).toFixed(3));
             bLine.x2 = Number((draw2DState.draggingBody.origX2 + dx).toFixed(3));
@@ -3253,11 +3279,13 @@
         activeSnapPoint = null;
 
         if (draw2DState.draggingEndpoint) {
-          var epLine = lines2D.find(function (l) { return l.id === draw2DState.draggingEndpoint.lineId; });
-          if (epLine) {
-            var px = draw2DState.draggingEndpoint.endKey === 'start' ? epLine.x1 : epLine.x2;
-            var py = draw2DState.draggingEndpoint.endKey === 'start' ? epLine.y1 : epLine.y2;
-            if (autoSplitLineAtPoint(px, py, epLine.id)) showToast('Cruce en T conectado automáticamente');
+          if (draw2DState.draggingEndpoint.moved) {
+            var epLine = lines2D.find(function (l) { return l.id === draw2DState.draggingEndpoint.lineId; });
+            if (epLine) {
+              var px = draw2DState.draggingEndpoint.endKey === 'start' ? epLine.x1 : epLine.x2;
+              var py = draw2DState.draggingEndpoint.endKey === 'start' ? epLine.y1 : epLine.y2;
+              if (autoSplitLineAtPoint(px, py, epLine.id)) showToast('Cruce en T conectado automáticamente');
+            }
           }
           draw2DState.draggingEndpoint = null;
           sync2DListAndEditor();
@@ -3266,7 +3294,6 @@
         }
 
         if (draw2DState.draggingBody) {
-          if (!draw2DState.draggingBody.moved) undoStack2D.pop();
           draw2DState.draggingBody = null;
           sync2DListAndEditor();
           render2DPlanner();
@@ -3286,8 +3313,9 @@
         if (!draw2DState.active) return;
         draw2DState.active = false;
 
+        var pxDrag = Math.hypot(e.clientX - draw2DState.downClientX, e.clientY - draw2DState.downClientY);
         var dist = Math.hypot(draw2DState.curX - draw2DState.startX, draw2DState.curY - draw2DState.startY);
-        if (dist >= 0.05) {
+        if (pxDrag >= 14 && dist >= 0.10) {
           pushHistory2D();
           var newId = 'l_' + Date.now();
           lines2D.push({
@@ -3355,12 +3383,12 @@
       });
       document.getElementById('fs2d-system').addEventListener('change', function (e) {
         var l = lines2D.find(function (x) { return x.id === selectedLine2D; });
-        if (l) { l.system = e.target.value; sync2DListAndEditor(); render2DPlanner(); }
+        if (l) { l.system = e.target.value; if (document.getElementById('l2d-system')) document.getElementById('l2d-system').value = e.target.value; sync2DListAndEditor(); render2DPlanner(); }
       });
 
       document.getElementById('l2d-height').addEventListener('input', function (e) { var l = lines2D.find(function (x) { return x.id === selectedLine2D; }), v = parseFloat(e.target.value); if (l && !isNaN(v) && v >= 0.1) { l.height = v; sync2DListAndEditor(); render2DPlanner(); } });
       document.getElementById('l2d-depth').addEventListener('input', function (e) { var l = lines2D.find(function (x) { return x.id === selectedLine2D; }), v = parseFloat(e.target.value); if (l && !isNaN(v) && v >= 0.04) { l.depth = v; render2DPlanner(); } });
-      document.getElementById('l2d-system').addEventListener('change', function (e) { var l = lines2D.find(function (x) { return x.id === selectedLine2D; }); if (l) { l.system = e.target.value; render2DPlanner(); } });
+      document.getElementById('l2d-system').addEventListener('change', function (e) { var l = lines2D.find(function (x) { return x.id === selectedLine2D; }); if (l) { l.system = e.target.value; if (document.getElementById('fs2d-system')) document.getElementById('fs2d-system').value = e.target.value; sync2DListAndEditor(); render2DPlanner(); } });
 
       function addIntersectionAndPrepareBranch(cmValue) {
         var line = lines2D.find(function (l) { return l.id === selectedLine2D; });
@@ -3402,7 +3430,7 @@
 
         sync2DListAndEditor();
         render2DPlanner();
-        showToast('Intersección a ' + distCm + ' cm. Arrastra o usa flechas');
+        showToast('Intersección a ' + distCm + ' cm. Traza con flechas o arrastra');
       }
 
       var btnAddInterSide = document.getElementById('btn-2d-add-inter');
@@ -3438,10 +3466,23 @@
         elements = lines2D.map(function (l, i) {
           var len = getLineLen(l), cx = Number(((l.x1 + l.x2) / 2).toFixed(2)), cz = Number(((l.y1 + l.y2) / 2).toFixed(2));
           var isVert = Math.abs(l.y2 - l.y1) > Math.abs(l.x2 - l.x1);
-          return { id: 'from2d_' + i + '_' + Date.now(), type: l.system === 'cajillo' || l.system === 'plafon' ? 'shelf' : 'wall', name: l.label, x: cx, y: Number((l.height / 2).toFixed(2)), z: cz, w: isVert ? l.depth : len, h: l.height, d: isVert ? len : l.depth, faces: l.system === 'muro_1c' ? 1 : 2, gauge: l.system === 'durock' ? '20' : '26' };
+          var isExisting = l.system === 'muro_existente';
+          return {
+            id: 'from2d_' + i + '_' + Date.now(),
+            type: l.system === 'cajillo' || l.system === 'plafon' ? 'shelf' : 'wall',
+            name: isExisting ? (l.label + ' (Muro Existente)') : l.label,
+            x: cx,
+            y: Number((l.height / 2).toFixed(2)),
+            z: cz,
+            w: isVert ? l.depth : len,
+            h: l.height,
+            d: isVert ? len : l.depth,
+            faces: isExisting ? 0 : (l.system === 'muro_1c' ? 1 : 2),
+            gauge: l.system === 'durock' ? '20' : '26',
+            isExistingWall: isExisting
+          };
         });
 
-        // Si hay área cerrada y el usuario dejó activado "Incluir Plafón", agregarlo automáticamente
         var room = computeClosedRoomArea2D();
         var incCeiling = document.getElementById('chk-2d-include-ceiling');
         if (room && incCeiling && incCeiling.checked) {
@@ -3457,7 +3498,8 @@
             h: 0.08,
             d: Math.max(0.30, room.d),
             faces: 1,
-            gauge: '26'
+            gauge: '26',
+            isExistingWall: false
           });
         }
 
