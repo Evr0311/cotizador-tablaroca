@@ -1211,7 +1211,21 @@
             <input type="text" id="inp-folio" value="COT-2026-001" style="text-align:center;font-weight:800;color:var(--navy);" />
           </div>
         </div>
-
+        
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;background:#f8fafc;border:1px solid var(--border-soft);border-radius:11px;padding:10px 12px;margin-bottom:12px;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+            <button type="button" id="btn-new-client" class="btn btn-sm">+ Nuevo Cliente</button>
+            <button type="button" id="btn-save-quote" class="btn btn-sm btn-emerald-solid">💾 Guardar Presupuesto</button>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex:1;min-width:240px;justify-content:flex-end;">
+            <select id="sel-saved-quotes" class="tbl-input" style="max-width:280px;font-weight:700;">
+              <option value="">-- Presupuestos guardados (0) --</option>
+            </select>
+            <button type="button" id="btn-load-quote" class="btn btn-sm btn-navy">Cargar</button>
+            <button type="button" id="btn-del-saved-quote" class="btn btn-sm btn-red">Borrar</button>
+          </div>
+        </div>
+        
         <div class="grid-3" style="margin-bottom:12px;">
           <div class="field">
             <label for="inp-project-name">Nombre del Proyecto</label>
@@ -3050,6 +3064,141 @@
       })();
 
       // Inicialización
+            // =========================================================================
+      // CATÁLOGO DE CLIENTES Y PRESUPUESTOS GUARDADOS (LOCALSTORAGE)
+      // =========================================================================
+      var STORAGE_KEY_QUOTES = 'todo_en_tablaroca_quotes_v1';
+
+      function readSavedQuotes() {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_KEY_QUOTES) || '[]');
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveCurrentClientAndQuote() {
+        var clientName = (document.getElementById('inp-client-name').value || '').trim();
+        if (!clientName) {
+          showToast('Escribe primero el nombre del cliente');
+          return;
+        }
+        var folio = (document.getElementById('inp-folio').value || '').trim() || ('COT-' + Date.now());
+        var record = {
+          id: folio + '_' + Date.now(),
+          savedAt: new Date().toLocaleString('es-MX'),
+          folio: folio,
+          projectName: document.getElementById('inp-project-name').value,
+          clientName: clientName,
+          clientPhone: document.getElementById('inp-client-phone').value,
+          clientAddress: document.getElementById('inp-client-address').value,
+          warranty: document.getElementById('inp-warranty').value,
+          notes: document.getElementById('inp-notes').value,
+          deliveryTime: document.getElementById('inp-delivery-time').value,
+          paymentTerms: document.getElementById('inp-payment-terms').value,
+          waste: document.getElementById('inp-waste').value,
+          useIva: document.getElementById('chk-iva').checked,
+          cfg: Object.assign({}, cfg),
+          boardType: boardType,
+          elements: JSON.parse(JSON.stringify(elements)),
+          quoteRows: JSON.parse(JSON.stringify(quoteRows)),
+          total: getTotals().total
+        };
+
+        var list = readSavedQuotes();
+        list.unshift(record);
+        localStorage.setItem(STORAGE_KEY_QUOTES, JSON.stringify(list));
+        showToast('Presupuesto guardado para ' + clientName);
+      }
+
+      function loadSavedQuoteById(recordId) {
+        var list = readSavedQuotes();
+        var rec = list.find(function (item) { return item.id === recordId; });
+        if (!rec) return;
+
+        cfg = Object.assign({}, cfg, rec.cfg || {});
+        boardType = rec.boardType || 'tablaroca_std';
+        elements = JSON.parse(JSON.stringify(rec.elements || buildClosetElementsFromCfg()));
+        quoteRows = JSON.parse(JSON.stringify(rec.quoteRows || createDefaultQuoteRows()));
+
+        document.getElementById('inp-folio').value = rec.folio || '';
+        document.getElementById('inp-project-name').value = rec.projectName || '';
+        document.getElementById('inp-client-name').value = rec.clientName || '';
+        document.getElementById('inp-client-phone').value = rec.clientPhone || '';
+        document.getElementById('inp-client-address').value = rec.clientAddress || '';
+        document.getElementById('inp-warranty').value = rec.warranty || '';
+        document.getElementById('inp-notes').value = rec.notes || '';
+        document.getElementById('inp-delivery-time').value = rec.deliveryTime || '';
+        document.getElementById('inp-payment-terms').value = rec.paymentTerms || '';
+        document.getElementById('inp-waste').value = rec.waste != null ? rec.waste : 10;
+        document.getElementById('chk-iva').checked = rec.useIva !== false;
+        document.getElementById('sel-board-type').value = boardType;
+
+        ['W', 'D', 'L', 'R', 'zapY', 'divLeft', 'midY', 'cajY', 'tuboY'].forEach(function (k) {
+          var inp = document.getElementById('cfg-' + k);
+          if (inp && cfg[k] != null) inp.value = Number(cfg[k]).toFixed(2);
+        });
+
+        selectedId = elements[0] ? elements[0].id : null;
+        renderElementsList();
+        syncInspectorUI();
+        resizeCanvas();
+        computeAndSyncAll();
+        showToast('Cargado: ' + rec.clientName);
+      }
+
+      function startNewClientQuote() {
+        var nextNum = readSavedQuotes().length + 2;
+        document.getElementById('inp-folio').value = 'COT-2026-' + String(nextNum).padStart(3, '0');
+        document.getElementById('inp-client-name').value = '';
+        document.getElementById('inp-client-phone').value = '';
+        document.getElementById('inp-client-address').value = '';
+        cfg = { W: 1.76, D: 0.55, L: 2.30, R: 2.80, zapY: 0.30, divLeft: 1.10, midY: 1.72, cajY: 1.12, tuboY: 1.82, showDrawerSlot: true };
+        elements = buildClosetElementsFromCfg();
+        quoteRows = createDefaultQuoteRows();
+        selectedId = elements[0].id;
+        renderElementsList();
+        syncInspectorUI();
+        resizeCanvas();
+        computeAndSyncAll();
+        showToast('Listo para capturar nuevo cliente');
+      }
+            function refreshSavedQuotesDropdown() {
+        var sel = document.getElementById('sel-saved-quotes');
+        if (!sel) return;
+        var list = readSavedQuotes();
+        sel.innerHTML = '<option value="">-- Presupuestos guardados (' + list.length + ') --</option>' +
+          list.map(function (item) {
+            return '<option value="' + escapeHtml(item.id) + '">' +
+              escapeHtml(item.folio + ' — ' + item.clientName + ' (' + fmtMoney(item.total) + ')') +
+            '</option>';
+          }).join('');
+      }
+
+      var _origSaveQuote = saveCurrentClientAndQuote;
+      saveCurrentClientAndQuote = function () {
+        _origSaveQuote();
+        refreshSavedQuotesDropdown();
+      };
+
+      document.getElementById('btn-new-client').addEventListener('click', startNewClientQuote);
+      document.getElementById('btn-save-quote').addEventListener('click', saveCurrentClientAndQuote);
+      document.getElementById('btn-load-quote').addEventListener('click', function () {
+        var id = document.getElementById('sel-saved-quotes').value;
+        if (!id) { showToast('Selecciona un presupuesto de la lista'); return; }
+        loadSavedQuoteById(id);
+      });
+      document.getElementById('btn-del-saved-quote').addEventListener('click', function () {
+        var id = document.getElementById('sel-saved-quotes').value;
+        if (!id) { showToast('Selecciona un presupuesto para borrar'); return; }
+        var filtered = readSavedQuotes().filter(function (item) { return item.id !== id; });
+        localStorage.setItem(STORAGE_KEY_QUOTES, JSON.stringify(filtered));
+        refreshSavedQuotesDropdown();
+        showToast('Presupuesto eliminado del historial');
+      });
+
+      refreshSavedQuotesDropdown();
+      
       renderElementsList();
       syncInspectorUI();
       resizeCanvas();
