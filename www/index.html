@@ -963,7 +963,8 @@
         <div id="hub-saved-list" class="hidden" style="margin-top:12px;border-top:1px solid var(--border-soft);padding-top:10px;"></div>
       </div>
     </div>
-        <!-- ===================================================================== -->
+
+    <!-- ===================================================================== -->
     <!-- PESTAÑA 3: DISEÑO Y MEDIDAS 3D                                        -->
     <!-- ===================================================================== -->
     <section id="view-diseno" class="tab-view hidden">
@@ -1245,7 +1246,7 @@
               <span style="font-size:10px;color:#059669;text-transform:none;">Reglas m y cm</span>
             </h2>
             <p style="font-size:11.5px;color:var(--muted);margin:0 0 10px;line-height:1.4;">
-              Arrastra en el plano para trazar muros o entra a Pantalla Completa para dibujar libremente con reglas y editar medidas.
+              Arrastra en el plano para trazar muros o entra a Pantalla Completa para dibujar libremente con reglas, mover extremos A/B y agregar intersecciones.
             </p>
             <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
               <button type="button" id="btn-2d-add-line" class="btn btn-navy btn-sm">+ Agregar Línea</button>
@@ -1287,6 +1288,16 @@
                   <option value="lambrin">Lambrín WPC / PVC</option>
                 </select>
               </div>
+
+              <div style="margin-top:10px;padding-top:10px;border-top:1px dashed #93c5fd;">
+                <label style="display:block;font-size:10px;font-weight:800;color:#1e40af;margin-bottom:4px;">
+                  AGREGAR INTERSECCIÓN DESDE PUNTO A (cm)
+                </label>
+                <div style="display:flex;gap:6px;align-items:center;">
+                  <input type="number" id="l2d-inter-cm" step="1" min="1" placeholder="Ej. 80" style="flex:1;padding:6px 8px;font-size:12px;font-weight:700;border:1px solid #93c5fd;border-radius:8px;background:#ffffff;text-align:right;" />
+                  <button type="button" id="btn-2d-add-inter" class="btn btn-sm btn-navy">+ Intersección</button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -1321,7 +1332,7 @@
 
             <canvas id="canvas-2d"></canvas>
 
-            <!-- PANEL FLOTANTE PARA EDITAR O BORRAR LA LÍNEA SELECCIONADA EN PANTALLA COMPLETA -->
+            <!-- PANEL FLOTANTE PARA EDITAR, BORRAR O AGREGAR INTERSECCIÓN EN PANTALLA COMPLETA -->
             <div id="fs2d-edit-drawer" class="fs2d-edit-drawer">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">
                 <strong id="fs2d-sel-title" style="font-size:12px;color:var(--navy);">Línea Seleccionada</strong>
@@ -1360,6 +1371,15 @@
                   </select>
                 </div>
               </div>
+              <div style="margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;">
+                <label style="display:block;font-size:10px;font-weight:800;color:var(--navy);margin-bottom:4px;">
+                  INTERSECCIÓN DESDE PUNTO A (cm)
+                </label>
+                <div style="display:flex;gap:6px;align-items:center;">
+                  <input type="number" id="fs2d-inter-cm" step="1" min="1" placeholder="cm" style="width:95px;padding:6px 8px;font-size:12px;font-weight:700;border:1px solid var(--border);border-radius:8px;background:#ffffff;text-align:right;" />
+                  <button type="button" id="fs2d-add-inter" class="btn btn-sm btn-navy" style="flex:1;">+ Agregar Intersección y Unir</button>
+                </div>
+              </div>
             </div>
 
             <div class="fs2d-bottom-bar">
@@ -1369,7 +1389,7 @@
                 <button type="button" id="fs2d-zoom-reset" class="btn btn-sm">Centrar</button>
               </div>
               <div id="fs2d-info-pill" style="background:rgba(15,41,74,0.92);color:#fcd34d;padding:6px 10px;border-radius:9px;font-size:11px;font-weight:700;">
-                Toca una línea para medir o editar
+                Toca A o B para mover extremos o toca una línea
               </div>
             </div>
           </div>
@@ -1642,7 +1662,8 @@
   </main>
 
   <textarea id="clipboard-buffer" style="position:fixed;left:-9999px;top:0;opacity:0;" aria-hidden="true"></textarea>
-    <script>
+
+  <script>
     (function () {
       'use strict';
 
@@ -2323,19 +2344,21 @@
         document.getElementById('wa-textarea').value = wa.join('\n');
       }
 
-      // MOTOR 2D TIPO CAD CON REGLAS (m y cm), DIBUJO CONTINUO Y EDICIÓN DIRECTA
+      // MOTOR 2D TIPO CAD CON SNAP EXACTO A PUNTOS, EDICIÓN DE EXTREMOS (A y B) E INTERSECCIONES
       var lines2D = [];
       var selectedLine2D = null;
       var tool2D = 'select'; // 'select' | 'draw'
       var ortho2D = true;
       var view2D = { zoom: 1.0, panX: 0, panY: 0, basePpm: 130 };
+      var activeSnapPoint = null;
       var draw2DState = {
         active: false,
         startX: 0, startY: 0,
         curX: 0, curY: 0,
         lastEndX: null, lastEndY: null,
+        draggingEndpoint: null, // { lineId, endKey: 'start' | 'end' }
         panning: false, panStartX: 0, panStartY: 0, origPanX: 0, origPanY: 0,
-        pinchDist: 0, downClientX: 0, downClientY: 0
+        downClientX: 0, downClientY: 0
       };
       var canvas2D = document.getElementById('canvas-2d');
       var ctx2D = canvas2D.getContext('2d');
@@ -2360,16 +2383,46 @@
         };
       }
 
-      function screenToWorld2D(sx, sy, w, h, snap) {
+      function screenToWorld2D(sx, sy, w, h, snapGrid) {
         var ppm = view2D.basePpm * view2D.zoom;
         var wx = (sx - (w / 2 + view2D.panX)) / ppm;
         var wy = (sy - (h / 2 + view2D.panY)) / ppm;
-        if (snap) {
-          // Ajuste a 5 cm (0.05 m) para precisión en metros y centímetros
+        if (snapGrid) {
           wx = Math.round(wx * 20) / 20;
           wy = Math.round(wy * 20) / 20;
         }
         return { x: Number(wx.toFixed(2)), y: Number(wy.toFixed(2)) };
+      }
+
+      function findEndpointSnap(sx, sy, w, h, excludeLineId) {
+        var thresholdPx = 18;
+        var best = null;
+        var bestDist = thresholdPx;
+
+        for (var i = 0; i < lines2D.length; i++) {
+          var l = lines2D[i];
+          var pts = [
+            { x: l.x1, y: l.y1, lineId: l.id, endKey: 'start' },
+            { x: l.x2, y: l.y2, lineId: l.id, endKey: 'end' }
+          ];
+          for (var j = 0; j < pts.length; j++) {
+            if (excludeLineId && pts[j].lineId === excludeLineId) continue;
+            var sp = worldToScreen2D(pts[j].x, pts[j].y, w, h);
+            var d = Math.hypot(sx - sp.sx, sy - sp.sy);
+            if (d < bestDist) {
+              bestDist = d;
+              best = { x: pts[j].x, y: pts[j].y, kind: 'endpoint' };
+            }
+          }
+        }
+        return best;
+      }
+
+      function resolveSmartPoint(sx, sy, w, h, excludeLineId) {
+        var ep = findEndpointSnap(sx, sy, w, h, excludeLineId);
+        if (ep) return ep;
+        var g = screenToWorld2D(sx, sy, w, h, true);
+        return { x: g.x, y: g.y, kind: 'grid' };
       }
 
       function applyOrthoSnap(x0, y0, x1, y1) {
@@ -2377,6 +2430,25 @@
         var dx = x1 - x0, dy = y1 - y0;
         if (Math.abs(dx) >= Math.abs(dy)) return { x: x1, y: y0 };
         return { x: x0, y: y1 };
+      }
+
+      function hitTestEndpoints(sx, sy, w, h) {
+        var radiusPx = 20;
+        var ordered = lines2D.slice().sort(function (a, b) {
+          if (a.id === selectedLine2D) return -1;
+          if (b.id === selectedLine2D) return 1;
+          return 0;
+        });
+
+        for (var i = 0; i < ordered.length; i++) {
+          var l = ordered[i];
+          var pA = worldToScreen2D(l.x1, l.y1, w, h);
+          if (Math.hypot(sx - pA.sx, sy - pA.sy) <= radiusPx) return { lineId: l.id, endKey: 'start' };
+
+          var pB = worldToScreen2D(l.x2, l.y2, w, h);
+          if (Math.hypot(sx - pB.sx, sy - pB.sy) <= radiusPx) return { lineId: l.id, endKey: 'end' };
+        }
+        return null;
       }
 
       function hitTestLine2D(sx, sy, w, h) {
@@ -2402,7 +2474,6 @@
         var origin = worldToScreen2D(0, 0, w, h);
 
         ctx2D.save();
-        // Regla superior (X en metros y cm)
         ctx2D.fillStyle = '#0f294a';
         ctx2D.fillRect(rulerSize, 0, w - rulerSize, rulerSize);
         ctx2D.strokeStyle = 'rgba(255,255,255,0.45)';
@@ -2414,12 +2485,10 @@
         var maxMetersX = Math.ceil((w / 2 - view2D.panX) / ppm) + 1;
         for (var mx = minMetersX; mx <= maxMetersX; mx++) {
           var baseSx = origin.sx + mx * ppm;
-          // Marcas cada 10 cm (0.1 m)
           for (var sub = 0; sub < 10; sub++) {
             var tickX = baseSx + (sub * 0.1) * ppm;
             if (tickX < rulerSize || tickX > w) continue;
-            var isHalf = sub === 5;
-            var tickH = sub === 0 ? 12 : (isHalf ? 8 : 5);
+            var tickH = sub === 0 ? 12 : (sub === 5 ? 8 : 5);
             ctx2D.beginPath();
             ctx2D.moveTo(tickX, rulerSize);
             ctx2D.lineTo(tickX, rulerSize - tickH);
@@ -2434,7 +2503,6 @@
           }
         }
 
-        // Regla lateral izquierda (Y en metros y cm)
         ctx2D.fillStyle = '#0f294a';
         ctx2D.fillRect(0, rulerSize, rulerSize, h - rulerSize);
         var minMetersY = Math.floor((-h / 2 - view2D.panY) / ppm) - 1;
@@ -2459,7 +2527,6 @@
           }
         }
 
-        // Esquina 0,0
         ctx2D.fillStyle = '#1e3a5f';
         ctx2D.fillRect(0, 0, rulerSize, rulerSize);
         ctx2D.fillStyle = '#fcd34d';
@@ -2482,7 +2549,6 @@
         var origin = worldToScreen2D(0, 0, w, h);
         var step25 = ppm * 0.25;
 
-        // Cuadrícula de 25 cm
         ctx2D.strokeStyle = '#e2e8f0';
         ctx2D.lineWidth = 1;
         for (var gx = ((origin.sx % step25) + step25) % step25; gx < w; gx += step25) {
@@ -2492,7 +2558,6 @@
           ctx2D.beginPath(); ctx2D.moveTo(0, gy); ctx2D.lineTo(w, gy); ctx2D.stroke();
         }
 
-        // Líneas de 1 metro más marcadas
         ctx2D.strokeStyle = '#cbd5e1';
         ctx2D.lineWidth = 1.2;
         for (var gx1 = ((origin.sx % ppm) + ppm) % ppm; gx1 < w; gx1 += ppm) {
@@ -2517,8 +2582,24 @@
           ctx2D.lineCap = 'round';
           ctx2D.beginPath(); ctx2D.moveTo(p1.sx, p1.sy); ctx2D.lineTo(p2.sx, p2.sy); ctx2D.stroke();
 
+          var rPt = isSel ? 8.5 : 5.5;
+          ctx2D.fillStyle = isSel ? '#f59e0b' : '#dc2626';
+          ctx2D.strokeStyle = '#ffffff';
+          ctx2D.lineWidth = 2;
+          ctx2D.beginPath(); ctx2D.arc(p1.sx, p1.sy, rPt, 0, Math.PI * 2); ctx2D.fill();
+          if (isSel) ctx2D.stroke();
+
           ctx2D.fillStyle = isSel ? '#10b981' : '#dc2626';
-          ctx2D.beginPath(); ctx2D.arc(p1.sx, p1.sy, 5.5, 0, Math.PI * 2); ctx2D.arc(p2.sx, p2.sy, 5.5, 0, Math.PI * 2); ctx2D.fill();
+          ctx2D.beginPath(); ctx2D.arc(p2.sx, p2.sy, rPt, 0, Math.PI * 2); ctx2D.fill();
+          if (isSel) ctx2D.stroke();
+
+          if (isSel) {
+            ctx2D.font = 'bold 9.5px sans-serif';
+            ctx2D.fillStyle = '#0f172a';
+            ctx2D.fillText('A', p1.sx - 12, p1.sy - 8);
+            ctx2D.fillStyle = '#065f46';
+            ctx2D.fillText('B', p2.sx + 10, p2.sy - 8);
+          }
 
           var mx = (p1.sx + p2.sx) / 2, my = (p1.sy + p2.sy) / 2 - 14;
           var txt = l.label + ' • ' + len.toFixed(2) + ' m (' + Math.round(len * 100) + ' cm)';
@@ -2535,7 +2616,6 @@
           ctx2D.restore();
         });
 
-        // Punto de continuación de boceto libre
         if (tool2D === 'draw' && draw2DState.lastEndX !== null && !draw2DState.active) {
           var lp = worldToScreen2D(draw2DState.lastEndX, draw2DState.lastEndY, w, h);
           ctx2D.save();
@@ -2544,7 +2624,6 @@
           ctx2D.restore();
         }
 
-        // Vista previa de trazo mientras arrastras
         if (draw2DState.active) {
           var sp1 = worldToScreen2D(draw2DState.startX, draw2DState.startY, w, h);
           var sp2 = worldToScreen2D(draw2DState.curX, draw2DState.curY, w, h);
@@ -2565,6 +2644,19 @@
           ctx2D.restore();
         }
 
+        if (activeSnapPoint && activeSnapPoint.kind === 'endpoint') {
+          var snp = worldToScreen2D(activeSnapPoint.x, activeSnapPoint.y, w, h);
+          ctx2D.save();
+          ctx2D.strokeStyle = '#059669';
+          ctx2D.lineWidth = 2.5;
+          ctx2D.beginPath();
+          ctx2D.arc(snp.sx, snp.sy, 13, 0, Math.PI * 2);
+          ctx2D.stroke();
+          ctx2D.fillStyle = 'rgba(16, 185, 129, 0.25)';
+          ctx2D.fill();
+          ctx2D.restore();
+        }
+
         drawRulers2D(w, h);
         document.getElementById('l2d-summary-badge').textContent = 'Total lineal: ' + totalLin.toFixed(2) + ' m | Área est.: ' + totalArea.toFixed(2) + ' m²';
       }
@@ -2577,7 +2669,7 @@
         if (!selObj) {
           if (box) box.classList.add('hidden');
           if (drawer) drawer.classList.remove('open');
-          if (pill) pill.textContent = 'Toca una línea para medir o editar';
+          if (pill) pill.textContent = 'Toca A o B para mover extremos o toca una línea';
           return;
         }
         var lenM = getLineLen(selObj);
@@ -2598,8 +2690,14 @@
           document.getElementById('fs2d-label').value = selObj.label;
           document.getElementById('fs2d-system').value = selObj.system;
         }
+        var halfCm = Math.max(5, Math.round(lenM * 50));
+        var inpInterSide = document.getElementById('l2d-inter-cm');
+        var inpInterFs = document.getElementById('fs2d-inter-cm');
+        if (inpInterSide && document.activeElement !== inpInterSide) inpInterSide.value = halfCm;
+        if (inpInterFs && document.activeElement !== inpInterFs) inpInterFs.value = halfCm;
+
         if (pill) {
-          pill.textContent = selObj.label + ': ' + lenM.toFixed(2) + ' m (' + Math.round(lenM * 100) + ' cm)';
+          pill.textContent = selObj.label + ': ' + lenM.toFixed(2) + ' m (' + Math.round(lenM * 100) + ' cm) • Arrastra A o B';
         }
       }
 
@@ -2628,6 +2726,7 @@
       function set2DTool(mode) {
         tool2D = mode;
         draw2DState.active = false;
+        draw2DState.draggingEndpoint = null;
         if (mode === 'select') draw2DState.lastEndX = null;
         var bSel = document.getElementById('fs2d-tool-select');
         var bDraw = document.getElementById('fs2d-tool-draw');
@@ -2644,15 +2743,23 @@
         draw2DState.downClientY = e.clientY;
 
         var isFS = visor2DWrap && visor2DWrap.classList.contains('is-fullscreen');
-        // En modo seleccionar o fuera de pantalla completa: si toca una línea, la selecciona; si no, permite paneo o trazo
-        var hitId = hitTestLine2D(sx, sy, canvas2D.width, canvas2D.height);
+
+        var epHit = hitTestEndpoints(sx, sy, canvas2D.width, canvas2D.height);
+        if (epHit) {
+          selectedLine2D = epHit.lineId;
+          draw2DState.draggingEndpoint = epHit;
+          sync2DListAndEditor();
+          render2DPlanner();
+          return;
+        }
 
         if (isFS && tool2D === 'draw') {
           var startPt = (draw2DState.lastEndX !== null && draw2DState.lastEndY !== null)
             ? { x: draw2DState.lastEndX, y: draw2DState.lastEndY }
-            : screenToWorld2D(sx, sy, canvas2D.width, canvas2D.height, true);
-          var endRaw = screenToWorld2D(sx, sy, canvas2D.width, canvas2D.height, true);
-          var snapped = applyOrthoSnap(startPt.x, startPt.y, endRaw.x, endRaw.y);
+            : resolveSmartPoint(sx, sy, canvas2D.width, canvas2D.height, null);
+          var endPt = resolveSmartPoint(sx, sy, canvas2D.width, canvas2D.height, null);
+          var snapped = applyOrthoSnap(startPt.x, startPt.y, endPt.x, endPt.y);
+          activeSnapPoint = endPt.kind === 'endpoint' ? endPt : null;
           draw2DState.active = true;
           draw2DState.startX = startPt.x;
           draw2DState.startY = startPt.y;
@@ -2662,6 +2769,7 @@
           return;
         }
 
+        var hitId = hitTestLine2D(sx, sy, canvas2D.width, canvas2D.height);
         if (hitId) {
           selectedLine2D = hitId;
           sync2DListAndEditor();
@@ -2669,7 +2777,6 @@
           return;
         }
 
-        // Si no tocó línea: en vista normal traza línea rápida, o en FS panea el lienzo
         if (isFS) {
           draw2DState.panning = true;
           draw2DState.panStartX = e.clientX;
@@ -2677,7 +2784,7 @@
           draw2DState.origPanX = view2D.panX;
           draw2DState.origPanY = view2D.panY;
         } else {
-          var p0 = screenToWorld2D(sx, sy, canvas2D.width, canvas2D.height, true);
+          var p0 = resolveSmartPoint(sx, sy, canvas2D.width, canvas2D.height, null);
           draw2DState.active = true;
           draw2DState.startX = p0.x; draw2DState.startY = p0.y;
           draw2DState.curX = p0.x; draw2DState.curY = p0.y;
@@ -2688,6 +2795,28 @@
         var r = canvas2D.getBoundingClientRect();
         var sx = e.clientX - r.left, sy = e.clientY - r.top;
 
+        if (draw2DState.draggingEndpoint) {
+          var lineObj = lines2D.find(function (l) { return l.id === draw2DState.draggingEndpoint.lineId; });
+          if (lineObj) {
+            var anchorX = draw2DState.draggingEndpoint.endKey === 'start' ? lineObj.x2 : lineObj.x1;
+            var anchorY = draw2DState.draggingEndpoint.endKey === 'start' ? lineObj.y2 : lineObj.y1;
+            var targetPt = resolveSmartPoint(sx, sy, canvas2D.width, canvas2D.height, lineObj.id);
+            var snPt = applyOrthoSnap(anchorX, anchorY, targetPt.x, targetPt.y);
+            activeSnapPoint = targetPt.kind === 'endpoint' ? targetPt : null;
+
+            if (draw2DState.draggingEndpoint.endKey === 'start') {
+              lineObj.x1 = snPt.x;
+              lineObj.y1 = snPt.y;
+            } else {
+              lineObj.x2 = snPt.x;
+              lineObj.y2 = snPt.y;
+            }
+            open2DEditorsForSelected();
+            render2DPlanner();
+          }
+          return;
+        }
+
         if (draw2DState.panning) {
           view2D.panX = draw2DState.origPanX + (e.clientX - draw2DState.panStartX);
           view2D.panY = draw2DState.origPanY + (e.clientY - draw2DState.panStartY);
@@ -2696,8 +2825,9 @@
         }
 
         if (draw2DState.active) {
-          var wPt = screenToWorld2D(sx, sy, canvas2D.width, canvas2D.height, true);
+          var wPt = resolveSmartPoint(sx, sy, canvas2D.width, canvas2D.height, null);
           var sn = applyOrthoSnap(draw2DState.startX, draw2DState.startY, wPt.x, wPt.y);
+          activeSnapPoint = wPt.kind === 'endpoint' ? wPt : null;
           draw2DState.curX = sn.x;
           draw2DState.curY = sn.y;
           render2DPlanner();
@@ -2705,9 +2835,17 @@
       });
 
       canvas2D.addEventListener('pointerup', function (e) {
+        activeSnapPoint = null;
+
+        if (draw2DState.draggingEndpoint) {
+          draw2DState.draggingEndpoint = null;
+          sync2DListAndEditor();
+          render2DPlanner();
+          return;
+        }
+
         if (draw2DState.panning) {
           draw2DState.panning = false;
-          // Si fue un toque corto sin moverse, deselecciona la línea
           if (Math.hypot(e.clientX - draw2DState.downClientX, e.clientY - draw2DState.downClientY) <= 6) {
             selectedLine2D = null;
             sync2DListAndEditor();
@@ -2736,7 +2874,6 @@
         render2DPlanner();
       });
 
-      // Edición desde panel lateral y desde drawer en pantalla completa
       document.getElementById('l2d-label').addEventListener('input', function (e) {
         var l = lines2D.find(function (x) { return x.id === selectedLine2D; });
         if (l) { l.label = e.target.value; sync2DListAndEditor(); render2DPlanner(); }
@@ -2786,6 +2923,64 @@
       document.getElementById('l2d-height').addEventListener('input', function (e) { var l = lines2D.find(function (x) { return x.id === selectedLine2D; }), v = parseFloat(e.target.value); if (l && !isNaN(v) && v >= 0.1) { l.height = v; sync2DListAndEditor(); render2DPlanner(); } });
       document.getElementById('l2d-depth').addEventListener('input', function (e) { var l = lines2D.find(function (x) { return x.id === selectedLine2D; }), v = parseFloat(e.target.value); if (l && !isNaN(v) && v >= 0.04) { l.depth = v; render2DPlanner(); } });
       document.getElementById('l2d-system').addEventListener('change', function (e) { var l = lines2D.find(function (x) { return x.id === selectedLine2D; }); if (l) { l.system = e.target.value; render2DPlanner(); } });
+
+      function addIntersectionAndPrepareBranch(cmValue) {
+        var line = lines2D.find(function (l) { return l.id === selectedLine2D; });
+        if (!line) { showToast('Selecciona primero una línea'); return; }
+
+        var totalLenM = Math.hypot(line.x2 - line.x1, line.y2 - line.y1);
+        var totalLenCm = Math.round(totalLenM * 100);
+        var distCm = parseFloat(cmValue);
+
+        if (isNaN(distCm) || distCm <= 0 || distCm >= totalLenCm) {
+          showToast('Ingresa entre 1 y ' + Math.max(1, totalLenCm - 1) + ' cm');
+          return;
+        }
+
+        var ratio = (distCm / 100) / totalLenM;
+        var ix = Number((line.x1 + (line.x2 - line.x1) * ratio).toFixed(3));
+        var iy = Number((line.y1 + (line.y2 - line.y1) * ratio).toFixed(3));
+
+        var oldX2 = line.x2, oldY2 = line.y2;
+        line.x2 = ix;
+        line.y2 = iy;
+
+        var secondPart = {
+          id: 'l_' + Date.now() + '_b',
+          label: line.label + ' (Resto)',
+          x1: ix, y1: iy,
+          x2: oldX2, y2: oldY2,
+          height: line.height,
+          depth: line.depth,
+          system: line.system
+        };
+        lines2D.push(secondPart);
+
+        draw2DState.lastEndX = ix;
+        draw2DState.lastEndY = iy;
+        activeSnapPoint = { x: ix, y: iy, kind: 'endpoint' };
+        set2DTool('draw');
+
+        sync2DListAndEditor();
+        render2DPlanner();
+        showToast('Intersección a ' + distCm + ' cm. Arrastra para unir nueva línea');
+      }
+
+      var btnAddInterSide = document.getElementById('btn-2d-add-inter');
+      if (btnAddInterSide) {
+        btnAddInterSide.addEventListener('click', function () {
+          var v = document.getElementById('l2d-inter-cm').value;
+          addIntersectionAndPrepareBranch(v);
+        });
+      }
+
+      var btnAddInterFs = document.getElementById('fs2d-add-inter');
+      if (btnAddInterFs) {
+        btnAddInterFs.addEventListener('click', function () {
+          var v = document.getElementById('fs2d-inter-cm').value;
+          addIntersectionAndPrepareBranch(v);
+        });
+      }
 
       function deleteSelected2DLine() {
         var idx = lines2D.findIndex(function (x) { return x.id === selectedLine2D; });
@@ -2840,7 +3035,6 @@
       document.getElementById('btn-2d-clear').addEventListener('click', clear2DHelper);
       document.getElementById('btn-2d-send-3d').addEventListener('click', send2DTo3DHelper);
 
-      // Controles dentro del Simulador 2D en Pantalla Completa
       document.getElementById('fs2d-tool-select').addEventListener('click', function () { set2DTool('select'); });
       document.getElementById('fs2d-tool-draw').addEventListener('click', function () { set2DTool('draw'); });
       document.getElementById('fs2d-ortho').addEventListener('click', function () {
