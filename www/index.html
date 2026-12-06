@@ -141,11 +141,15 @@
       color: var(--navy);
     }
 
-    /* OCULTAR CONTROLES DE DISEÑO EN DATOS DEL CLIENTE */
+    /* OCULTAR CONTROLES EN DATOS DEL CLIENTE Y EN TRAZO 2D */
     body.tab-cotizacion-active .header-actions .total-badge,
     body.tab-cotizacion-active #btn-header-fullscreen,
     body.tab-cotizacion-active #btn-download-html,
     body.tab-cotizacion-active #btn-reset-all {
+      display: none !important;
+    }
+    body.tab-plano2d-active .header-actions .total-badge,
+    body.tab-plano2d-active #btn-download-html {
       display: none !important;
     }
 
@@ -215,7 +219,7 @@
     }
     .hidden { display: none !important; }
 
-    /* PESTAÑA DISEÑO 3D */
+    /* PESTAÑA DISEÑO 3D Y 2D */
     .design-layout {
       display: flex;
       gap: 16px;
@@ -324,7 +328,7 @@
       flex-shrink: 0;
     }
 
-    /* TARJETA VISOR 3D */
+    /* TARJETA VISOR 3D Y 2D */
     .visor-card {
       flex: 1;
       width: 100%;
@@ -411,6 +415,58 @@
       margin: 0 !important;
       padding: 0 !important;
       border: none !important;
+    }
+
+    /* PANTALLA COMPLETA PARA SIMULADOR 2D */
+    #visor-2d-wrap {
+      position: relative;
+      width: 100%;
+      height: 540px;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    #visor-2d-wrap.is-fullscreen {
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      width: 100vw !important;
+      height: 100dvh !important;
+      min-height: 100vh !important;
+      max-width: none !important;
+      max-height: none !important;
+      z-index: 2147483647 !important;
+      background: #ffffff !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      border: none !important;
+    }
+    .fs2d-top-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 14px;
+      background: rgba(15, 23, 42, 0.96);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      z-index: 30;
+      flex-shrink: 0;
+    }
+    #visor-2d-wrap.is-fullscreen .fs2d-top-bar {
+      display: flex;
+    }
+    #canvas-2d {
+      display: block;
+      width: 100%;
+      height: 100%;
+      flex: 1 1 auto;
+      cursor: crosshair;
+      touch-action: none;
     }
 
     #canvas-3d {
@@ -634,16 +690,6 @@
     .td-right { text-align: right; }
     .td-center { text-align: center; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-
-    .tbl-input {
-      width: 100%;
-      padding: 5px 7px;
-      font-size: 12px;
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      background: #ffffff;
-    }
-    .tbl-input:focus { outline: none; border-color: var(--navy); }
 
     .two-col-grid {
       display: grid;
@@ -884,7 +930,7 @@
         <div id="hub-saved-list" class="hidden" style="margin-top:12px;border-top:1px solid var(--border-soft);padding-top:10px;"></div>
       </div>
     </div>
-     <!-- ===================================================================== -->
+        <!-- ===================================================================== -->
     <!-- PESTAÑA 3: DISEÑO Y MEDIDAS 3D                                        -->
     <!-- ===================================================================== -->
     <section id="view-diseno" class="tab-view hidden">
@@ -1216,10 +1262,24 @@
         <div class="visor-card">
           <div class="visor-toolbar">
             <strong style="font-size:12px;color:var(--navy);">Plano Arquitectónico 2D en Planta (Vista Superior en Metros)</strong>
-            <span id="l2d-summary-badge" style="font-size:11px;font-weight:700;color:var(--muted);">Total lineal: 0.00 m | Área est.: 0.00 m²</span>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span id="l2d-summary-badge" style="font-size:11px;font-weight:700;color:var(--muted);">Total lineal: 0.00 m | Área est.: 0.00 m²</span>
+              <button type="button" id="btn-2d-fullscreen" class="btn btn-navy btn-sm" style="color:#fcd34d;">⛶ Pantalla Completa</button>
+            </div>
           </div>
-          <div style="position:relative;width:100%;height:540px;background:#ffffff;">
-            <canvas id="canvas-2d" style="width:100%;height:100%;display:block;cursor:crosshair;touch-action:none;"></canvas>
+          <div id="visor-2d-wrap">
+            <div class="fs2d-top-bar">
+              <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+                <strong style="font-size:12px;color:#fcd34d;margin-right:4px;">Simulador 2D (m)</strong>
+                <button type="button" id="fs2d-add-line" class="fs-chip">+ Línea</button>
+                <button type="button" id="fs2d-clear" class="fs-chip">Limpiar</button>
+                <button type="button" id="fs2d-send-3d" class="fs-chip active">Enviar a 3D</button>
+              </div>
+              <button type="button" id="btn-exit-2d-fullscreen" class="btn btn-red-solid" style="padding:7px 12px;font-size:11.5px;">
+                ✕ Salir Pantalla Completa
+              </button>
+            </div>
+            <canvas id="canvas-2d"></canvas>
           </div>
         </div>
       </div>
@@ -1358,7 +1418,6 @@
         </div>
       </div>
 
-      <!-- Controles internos ocultos para mantener el cálculo sincronizado -->
       <div class="hidden">
         <input type="number" id="inp-waste" value="10" />
         <input type="checkbox" id="chk-iva" checked />
@@ -1598,6 +1657,7 @@
       }
 
       var visorWrap = document.getElementById('visor-wrap');
+      var visor2DWrap = document.getElementById('visor-2d-wrap');
       var canvas = document.getElementById('canvas-3d');
       var ctx = canvas.getContext('2d');
       var cam = { yaw: -0.44, pitch: 0.21, zoom: 1.0, dragging: false, downX: 0, downY: 0, lastX: 0, lastY: 0, pinchDist: 0 };
@@ -1854,7 +1914,9 @@
       document.getElementById('btn-zoom-out').addEventListener('click', function () { cam.zoom = Math.max(0.55, cam.zoom * 0.87); requestAnimationFrame(renderScene); });
       document.getElementById('btn-zoom-reset').addEventListener('click', function () { cam.yaw = -0.44; cam.pitch = 0.21; cam.zoom = 1.0; requestAnimationFrame(renderScene); });
 
-      function enterFullscreen() {
+      // PANTALLA COMPLETA 3D Y 2D
+      function enterFullscreen3D() {
+        document.body.classList.remove('tab-cotizacion-active', 'tab-plano2d-active');
         document.querySelectorAll('.nav-tab-btn').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === 'diseno'); });
         document.querySelectorAll('.tab-view').forEach(function (v) { v.classList.toggle('hidden', v.id !== 'view-diseno'); });
         visorWrap.classList.add('is-fullscreen');
@@ -1864,7 +1926,7 @@
         resizeCanvas(); requestAnimationFrame(resizeCanvas); setTimeout(resizeCanvas, 120);
       }
 
-      function exitFullscreen() {
+      function exitFullscreen3D() {
         visorWrap.classList.remove('is-fullscreen');
         document.documentElement.style.overflow = '';
         document.body.style.overflow = '';
@@ -1872,13 +1934,52 @@
         resizeCanvas(); requestAnimationFrame(resizeCanvas); setTimeout(resizeCanvas, 120);
       }
 
-      document.getElementById('btn-header-fullscreen').addEventListener('click', enterFullscreen);
-      document.getElementById('btn-visor-fullscreen').addEventListener('click', enterFullscreen);
-      document.getElementById('btn-exit-fullscreen').addEventListener('click', exitFullscreen);
-      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && visorWrap.classList.contains('is-fullscreen')) exitFullscreen(); });
+      function enterFullscreen2D() {
+        if (!visor2DWrap) return;
+        visor2DWrap.classList.add('is-fullscreen');
+        document.documentElement.style.overflow = 'hidden';
+        document.body.style.overflow = 'hidden';
+        try { if (document.documentElement.requestFullscreen && !document.fullscreenElement) { var p = document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(function () {}); } } catch (e) {}
+        render2DPlanner(); requestAnimationFrame(render2DPlanner); setTimeout(render2DPlanner, 120);
+      }
+
+      function exitFullscreen2D() {
+        if (!visor2DWrap) return;
+        visor2DWrap.classList.remove('is-fullscreen');
+        document.documentElement.style.overflow = '';
+        document.body.style.overflow = '';
+        try { if (document.fullscreenElement && document.exitFullscreen) { var q = document.exitFullscreen(); if (q && q.catch) q.catch(function () {}); } } catch (e) {}
+        render2DPlanner(); requestAnimationFrame(render2DPlanner); setTimeout(render2DPlanner, 120);
+      }
+
+      document.getElementById('btn-header-fullscreen').addEventListener('click', function () {
+        if (document.body.classList.contains('tab-plano2d-active')) {
+          enterFullscreen2D();
+        } else {
+          enterFullscreen3D();
+        }
+      });
+      document.getElementById('btn-visor-fullscreen').addEventListener('click', enterFullscreen3D);
+      document.getElementById('btn-exit-fullscreen').addEventListener('click', exitFullscreen3D);
+
+      var btn2dFs = document.getElementById('btn-2d-fullscreen');
+      if (btn2dFs) btn2dFs.addEventListener('click', enterFullscreen2D);
+      var btnExit2dFs = document.getElementById('btn-exit-2d-fullscreen');
+      if (btnExit2dFs) btnExit2dFs.addEventListener('click', exitFullscreen2D);
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          if (visorWrap.classList.contains('is-fullscreen')) exitFullscreen3D();
+          if (visor2DWrap && visor2DWrap.classList.contains('is-fullscreen')) exitFullscreen2D();
+        }
+      });
       document.addEventListener('fullscreenchange', function () {
-        if (!document.fullscreenElement && visorWrap.classList.contains('is-fullscreen')) exitFullscreen();
-        else { resizeCanvas(); setTimeout(resizeCanvas, 120); }
+        if (!document.fullscreenElement) {
+          if (visorWrap.classList.contains('is-fullscreen')) exitFullscreen3D();
+          if (visor2DWrap && visor2DWrap.classList.contains('is-fullscreen')) exitFullscreen2D();
+        } else {
+          resizeCanvas(); render2DPlanner(); setTimeout(function () { resizeCanvas(); render2DPlanner(); }, 120);
+        }
       });
       document.getElementById('btn-fs-toggle-body').addEventListener('click', function () {
         var body = document.getElementById('fs-float-body');
@@ -2063,7 +2164,6 @@
 
       function updateSummaryTotals() {
         var totals = getTotals();
-        var slot = getDrawerSlotDims();
         var bInfo = BOARD_INFO[boardType] || BOARD_INFO.tablaroca_std;
 
         document.getElementById('header-total').textContent = fmtMoney(totals.total) + ' MXN';
@@ -2140,8 +2240,11 @@
 
       function render2DPlanner() {
         if (!canvas2D) return;
-        var wrap = canvas2D.parentElement;
-        var w = Math.max(300, wrap.clientWidth), h = Math.max(300, wrap.clientHeight);
+        var isFS = visor2DWrap && visor2DWrap.classList.contains('is-fullscreen');
+        var fsTop = document.querySelector('.fs2d-top-bar');
+        var topOff = isFS && fsTop ? fsTop.offsetHeight : 0;
+        var w = isFS ? Math.max(300, window.innerWidth) : Math.max(300, visor2DWrap.clientWidth);
+        var h = isFS ? Math.max(260, window.innerHeight - topOff) : Math.max(300, visor2DWrap.clientHeight);
         if (canvas2D.width !== w || canvas2D.height !== h) { canvas2D.width = w; canvas2D.height = h; }
         ctx2D.clearRect(0, 0, w, h);
         var ppm = 140, ox = w / 2, oy = h / 2, stepPx = ppm * 0.25;
@@ -2221,20 +2324,17 @@
       document.getElementById('l2d-depth').addEventListener('input', function (e) { var l = lines2D.find(function (x) { return x.id === selectedLine2D; }), v = parseFloat(e.target.value); if (l && !isNaN(v) && v >= 0.04) { l.depth = v; render2DPlanner(); } });
       document.getElementById('l2d-system').addEventListener('change', function (e) { var l = lines2D.find(function (x) { return x.id === selectedLine2D; }); if (l) { l.system = e.target.value; render2DPlanner(); } });
 
-      document.getElementById('btn-2d-add-line').addEventListener('click', function () { var id = 'l_' + Date.now(); lines2D.push({ id: id, label: 'Muro Nuevo #' + (lines2D.length + 1), x1: -0.60, y1: 0.45, x2: 0.60, y2: 0.45, height: 2.30, depth: 0.10, system: 'muro_2c' }); selectedLine2D = id; sync2DListAndEditor(); render2DPlanner(); });
-      document.getElementById('btn-2d-del-line').addEventListener('click', function () { var idx = lines2D.findIndex(function (x) { return x.id === selectedLine2D; }); if (idx === -1) return; lines2D.splice(idx, 1); selectedLine2D = lines2D[0] ? lines2D[0].id : null; sync2DListAndEditor(); render2DPlanner(); });
-      document.getElementById('btn-2d-clear').addEventListener('click', function () { lines2D = []; selectedLine2D = null; sync2DListAndEditor(); render2DPlanner(); });
-      document.getElementById('btn-2d-load-closet').addEventListener('click', function () {
-        lines2D = [
-          { id: 'l1', label: 'Maletero / Zapatero', x1: -0.88, y1: 0, x2: 0.88, y2: 0, height: 2.30, depth: 0.55, system: 'muro_2c' },
-          { id: 'l2', label: 'Divisor Central', x1: 0.22, y1: -0.275, x2: 0.22, y2: 0.275, height: 1.92, depth: 0.08, system: 'muro_2c' },
-          { id: 'l3', label: 'Módulo Derecho', x1: 0.26, y1: 0, x2: 0.88, y2: 0, height: 1.72, depth: 0.55, system: 'muro_2c' }
-        ];
-        selectedLine2D = 'l1'; sync2DListAndEditor(); render2DPlanner();
-      });
-
-      document.getElementById('btn-2d-send-3d').addEventListener('click', function () {
+      function addLine2DHelper() {
+        var id = 'l_' + Date.now();
+        lines2D.push({ id: id, label: 'Muro Nuevo #' + (lines2D.length + 1), x1: -0.60, y1: 0.45, x2: 0.60, y2: 0.45, height: 2.30, depth: 0.10, system: 'muro_2c' });
+        selectedLine2D = id; sync2DListAndEditor(); render2DPlanner();
+      }
+      function clear2DHelper() {
+        lines2D = []; selectedLine2D = null; sync2DListAndEditor(); render2DPlanner();
+      }
+      function send2DTo3DHelper() {
         if (lines2D.length === 0) { showToast('Traza al menos una línea en 2D'); return; }
+        if (visor2DWrap && visor2DWrap.classList.contains('is-fullscreen')) exitFullscreen2D();
         quoteRows = createDefaultQuoteRows();
         elements = lines2D.map(function (l, i) {
           var len = getLineLen(l), cx = Number(((l.x1 + l.x2) / 2).toFixed(2)), cz = Number(((l.y1 + l.y2) / 2).toFixed(2));
@@ -2244,6 +2344,27 @@
         selectedId = elements[0].id; renderElementsList(); syncInspectorUI(); computeAndSyncAll();
         document.querySelector('.nav-tab-btn[data-tab="diseno"]').click();
         showToast('Trazos 2D enviados a 3D y cotizados');
+      }
+
+      document.getElementById('btn-2d-add-line').addEventListener('click', addLine2DHelper);
+      document.getElementById('btn-2d-del-line').addEventListener('click', function () { var idx = lines2D.findIndex(function (x) { return x.id === selectedLine2D; }); if (idx === -1) return; lines2D.splice(idx, 1); selectedLine2D = lines2D[0] ? lines2D[0].id : null; sync2DListAndEditor(); render2DPlanner(); });
+      document.getElementById('btn-2d-clear').addEventListener('click', clear2DHelper);
+      document.getElementById('btn-2d-send-3d').addEventListener('click', send2DTo3DHelper);
+
+      var fs2dAdd = document.getElementById('fs2d-add-line');
+      if (fs2dAdd) fs2dAdd.addEventListener('click', addLine2DHelper);
+      var fs2dClear = document.getElementById('fs2d-clear');
+      if (fs2dClear) fs2dClear.addEventListener('click', clear2DHelper);
+      var fs2dSend = document.getElementById('fs2d-send-3d');
+      if (fs2dSend) fs2dSend.addEventListener('click', send2DTo3DHelper);
+
+      document.getElementById('btn-2d-load-closet').addEventListener('click', function () {
+        lines2D = [
+          { id: 'l1', label: 'Maletero / Zapatero', x1: -0.88, y1: 0, x2: 0.88, y2: 0, height: 2.30, depth: 0.55, system: 'muro_2c' },
+          { id: 'l2', label: 'Divisor Central', x1: 0.22, y1: -0.275, x2: 0.22, y2: 0.275, height: 1.92, depth: 0.08, system: 'muro_2c' },
+          { id: 'l3', label: 'Módulo Derecho', x1: 0.26, y1: 0, x2: 0.88, y2: 0, height: 1.72, depth: 0.55, system: 'muro_2c' }
+        ];
+        selectedLine2D = 'l1'; sync2DListAndEditor(); render2DPlanner();
       });
 
       // NAVEGACIÓN ENTRE PESTAÑAS
@@ -2251,8 +2372,9 @@
         btn.addEventListener('click', function () {
           var target = btn.getAttribute('data-tab');
           document.body.classList.toggle('tab-cotizacion-active', target === 'cotizacion');
+          document.body.classList.toggle('tab-plano2d-active', target === 'plano2d');
           var hTitle = document.getElementById('header-main-title');
-          if (hTitle) hTitle.textContent = target === 'cotizacion' ? 'Datos del Cliente' : 'Cotizador Tablaroca — Todo En Tablaroca';
+          if (hTitle) hTitle.textContent = target === 'cotizacion' ? 'Datos del Cliente' : (target === 'plano2d' ? 'Trazo 2D (m)' : 'Cotizador Tablaroca — Todo En Tablaroca');
           document.querySelectorAll('.nav-tab-btn').forEach(function (b) { b.classList.toggle('active', b === btn); });
           document.querySelectorAll('.tab-view').forEach(function (v) { v.classList.toggle('hidden', v.id !== 'view-' + target); });
           if (target === 'diseno') resizeCanvas();
@@ -2339,7 +2461,8 @@
       document.getElementById('btn-copy-wa').addEventListener('click', function () { copyTextSafe(document.getElementById('wa-textarea').value, 'Resumen copiado para WhatsApp'); });
 
       document.getElementById('btn-download-html').addEventListener('click', function () {
-        if (visorWrap.classList.contains('is-fullscreen')) exitFullscreen();
+        if (visorWrap.classList.contains('is-fullscreen')) exitFullscreen3D();
+        if (visor2DWrap && visor2DWrap.classList.contains('is-fullscreen')) exitFullscreen2D();
         var blob = new Blob(['<!DOCTYPE html>\n' + document.documentElement.outerHTML], { type: 'text/html;charset=utf-8' });
         var url = URL.createObjectURL(blob), a = document.createElement('a');
         a.href = url; a.download = 'cotizador_tablaroca.html'; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
@@ -2347,15 +2470,24 @@
       });
 
       document.getElementById('btn-reset-all').addEventListener('click', function () {
+        if (document.body.classList.contains('tab-plano2d-active')) {
+          clear2DHelper();
+          showToast('Trazos 2D limpiados');
+          return;
+        }
         cfg = { W: 1.76, D: 0.55, L: 2.30, R: 2.80, zapY: 0.30, divLeft: 1.10, midY: 1.72, cajY: 1.12, tuboY: 1.82, showDrawerSlot: true };
         ['W', 'D', 'L', 'R', 'zapY', 'divLeft', 'midY', 'cajY', 'tuboY'].forEach(function (k) { document.getElementById('cfg-' + k).value = cfg[k].toFixed(2); });
         ['W', 'D', 'L'].forEach(function (k) { document.getElementById('fs-cfg-' + k).value = cfg[k].toFixed(2); });
         elements = buildClosetElementsFromCfg(); quoteRows = createDefaultQuoteRows(); selectedId = 'el_maletero';
-        renderElementsList(); syncInspectorUI(); resizeCanvas(); computeAndSyncAll(); showToast('Plantilla base restaurada');
+        clear2DHelper();
+        renderElementsList(); syncInspectorUI(); resizeCanvas(); computeAndSyncAll(); showToast('Base restaurada y 2D limpio');
       });
 
-      window.addEventListener('resize', resizeCanvas);
-      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resizeCanvas).observe(visorWrap);
+      window.addEventListener('resize', function () { resizeCanvas(); render2DPlanner(); });
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(resizeCanvas).observe(visorWrap);
+        if (visor2DWrap) new ResizeObserver(render2DPlanner).observe(visor2DWrap);
+      }
 
       // ALMACENAMIENTO LOCAL DE COTIZACIONES
       var STORAGE_KEY_QUOTES = 'todo_en_tablaroca_quotes_v1';
@@ -2435,6 +2567,8 @@
         }
 
         function volverAlMenuPrincipal() {
+          if (visorWrap.classList.contains('is-fullscreen')) exitFullscreen3D();
+          if (visor2DWrap && visor2DWrap.classList.contains('is-fullscreen')) exitFullscreen2D();
           document.body.classList.add('start-mode');
           var hub = document.getElementById('home-hub');
           var hubBody = document.getElementById('home-hub-body');
