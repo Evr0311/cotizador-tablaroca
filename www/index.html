@@ -730,10 +730,73 @@
       }
       .no-print { display: none !important; }
     }
+        /* PANTALLA DE BIENVENIDA CON ANIMACIÓN + MENÚ INICIAL */
+    .splash-screen {
+      position: fixed;
+      inset: 0;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 2147483646;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+    .splash-screen.fade-out {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .splash-video {
+      width: min(320px, 78vw);
+      height: auto;
+      border-radius: 50%;
+      animation: logoIntro 1.4s ease-out forwards;
+    }
+    @keyframes logoIntro {
+      0% { opacity: 0; transform: scale(0.92); filter: brightness(0.4); }
+      100% { opacity: 1; transform: scale(1); filter: brightness(1); }
+    }
+    .home-hub {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+    .home-actions-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    @media (max-width: 640px) { .home-actions-grid { grid-template-columns: 1fr; } }
+    .hub-card-btn {
+      border: 1.5px solid var(--border);
+      background: #f8fafc;
+      border-radius: 14px;
+      padding: 16px;
+      text-align: left;
+      cursor: pointer;
+      transition: 0.15s;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .hub-card-btn:hover { border-color: var(--navy); background: #eff6ff; }
+    .hub-card-btn.primary { background: var(--navy); border-color: var(--navy); color: #ffffff; }
+    .hub-card-btn.primary:hover { background: var(--navy-hover); }
+    
   </style>
 </head>
 <body>
-
+  <!-- ANIMACIÓN DE ENTRADA -->
+  <div id="splash-screen" class="splash-screen">
+    <video id="splash-video" class="splash-video" src="logo_fade_chime.mp4" autoplay muted playsinline></video>
+    <p style="margin-top:14px;font-size:12px;font-weight:800;letter-spacing:0.08em;color:#0f294a;">TODO EN TABLAROCA</p>
+  </div>
+  
   <div id="toast" class="toast hidden">Listo</div>
 
   <!-- ENCABEZADO -->
@@ -770,7 +833,33 @@
       </div>
     </div>
   </header>
+    <!-- PANEL DE INICIO RÁPIDO: NUEVA COTIZACIÓN O GUARDADAS -->
+    <div id="home-hub" class="home-hub no-print">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <strong style="font-size:14px;color:var(--navy);">¿Qué deseas hacer hoy?</strong>
+          <p style="margin:2px 0 0;font-size:11.5px;color:var(--muted);">Inicia un presupuesto nuevo o abre una cotización guardada en este equipo.</p>
+        </div>
+        <button type="button" id="btn-toggle-hub" class="btn btn-sm">Ocultar menú inicio</button>
+      </div>
 
+      <div id="home-hub-body">
+        <div class="home-actions-grid">
+          <button type="button" id="btn-hub-new" class="hub-card-btn primary">
+            <strong style="font-size:15px;color:#fcd34d;">+ Nueva Cotización</strong>
+            <span style="font-size:11.5px;color:#e2e8f0;">Crear folio nuevo, capturar datos del cliente y diseñar medidas en 3D/2D.</span>
+          </button>
+
+          <button type="button" id="btn-hub-saved" class="hub-card-btn">
+            <strong style="font-size:15px;color:var(--navy);">📂 Cotizaciones Guardadas (<span id="hub-saved-count">0</span>)</strong>
+            <span style="font-size:11.5px;color:var(--muted);">Ver, cargar, editar o enviar por WhatsApp presupuestos anteriores.</span>
+          </button>
+        </div>
+
+        <div id="hub-saved-list" class="hidden" style="margin-top:12px;border-top:1px solid var(--border-soft);padding-top:10px;"></div>
+      </div>
+    </div>
+  
   <main class="main-wrap">
 
     <!-- ===================================================================== -->
@@ -3198,7 +3287,87 @@
       });
 
       refreshSavedQuotesDropdown();
-      
+            // =========================================================================
+      // ANIMACIÓN DE ENTRADA Y MENÚ INICIAL (NUEVA / GUARDADAS)
+      // =========================================================================
+      (function initSplashAndHub() {
+        var splash = document.getElementById('splash-screen');
+        var vid = document.getElementById('splash-video');
+
+        function closeSplash() {
+          if (!splash || splash.classList.contains('fade-out')) return;
+          splash.classList.add('fade-out');
+          setTimeout(function () {
+            if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
+          }, 650);
+        }
+
+        if (vid) {
+          vid.addEventListener('ended', closeSplash);
+          vid.addEventListener('error', function () { setTimeout(closeSplash, 1600); });
+        }
+        // Cierre automático garantizado a los 2.6 segundos aunque el video no se reproduzca
+        setTimeout(closeSplash, 2600);
+        if (splash) splash.addEventListener('click', closeSplash);
+
+        function renderHubSavedList() {
+          var list = typeof readSavedQuotes === 'function' ? readSavedQuotes() : [];
+          var countEl = document.getElementById('hub-saved-count');
+          if (countEl) countEl.textContent = list.length;
+
+          var box = document.getElementById('hub-saved-list');
+          if (!box) return;
+          if (list.length === 0) {
+            box.innerHTML = '<p style="margin:0;font-size:12px;color:var(--muted);">Aún no tienes cotizaciones guardadas. Crea una y pulsa <strong>Guardar Presupuesto</strong>.</p>';
+            return;
+          }
+          box.innerHTML = '<div style="display:flex;flex-direction:column;gap:6px;">' +
+            list.map(function (item) {
+              return '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;background:#f8fafc;border:1px solid var(--border-soft);border-radius:10px;padding:8px 12px;">' +
+                '<div>' +
+                  '<strong style="font-size:12.5px;color:var(--navy);">' + escapeHtml(item.folio + ' — ' + item.clientName) + '</strong>' +
+                  '<div style="font-size:11px;color:var(--muted);">' + escapeHtml(item.projectName || '') + ' • ' + escapeHtml(item.savedAt || '') + '</div>' +
+                '</div>' +
+                '<div style="display:flex;align-items:center;gap:6px;">' +
+                  '<strong class="mono" style="font-size:12.5px;color:#059669;">' + fmtMoney(item.total) + '</strong>' +
+                  '<button type="button" class="btn btn-sm btn-navy hub-open-btn" data-qid="' + escapeHtml(item.id) + '">Abrir</button>' +
+                '</div>' +
+              '</div>';
+            }).join('') +
+          '</div>';
+
+          box.querySelectorAll('.hub-open-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              if (typeof loadSavedQuoteById === 'function') {
+                loadSavedQuoteById(btn.getAttribute('data-qid'));
+              }
+              document.querySelector('.nav-tab-btn[data-tab="cotizacion"]').click();
+            });
+          });
+        }
+
+        document.getElementById('btn-hub-new').addEventListener('click', function () {
+          if (typeof startNewClientQuote === 'function') startNewClientQuote();
+          document.querySelector('.nav-tab-btn[data-tab="cotizacion"]').click();
+          var inp = document.getElementById('inp-client-name');
+          if (inp) inp.focus();
+        });
+
+        document.getElementById('btn-hub-saved').addEventListener('click', function () {
+          renderHubSavedList();
+          var box = document.getElementById('hub-saved-list');
+          box.classList.toggle('hidden');
+        });
+
+        document.getElementById('btn-toggle-hub').addEventListener('click', function () {
+          var body = document.getElementById('home-hub-body');
+          var isHidden = body.classList.toggle('hidden');
+          this.textContent = isHidden ? 'Mostrar menú inicio' : 'Ocultar menú inicio';
+        });
+
+        renderHubSavedList();
+      })();
+            
       renderElementsList();
       syncInspectorUI();
       resizeCanvas();
