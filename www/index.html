@@ -719,7 +719,7 @@
       box-shadow: 0 8px 20px rgba(15, 23, 42, 0.28);
       z-index: 2147483647;
       border: 1px solid #1e3a5f;
-      }
+    }
 
     @media print {
       body * { visibility: hidden; }
@@ -813,11 +813,17 @@
 </head>
 <body class="start-mode tab-cotizacion-active">
 
-  <!-- ANIMACIÓN DE ENTRADA -->
-  <div id="splash-screen" class="splash-screen">
-    <video id="splash-video" class="splash-video" src="logo_fade_chime.mp4" autoplay muted playsinline></video>
+  <!-- ANIMACIÓN DE ENTRADA CON CIERRE BLINDADO -->
+  <div id="splash-screen" class="splash-screen" onclick="this.remove()">
+    <video id="splash-video" class="splash-video" src="logo_fade_chime.mp4" autoplay muted playsinline onended="var s=document.getElementById('splash-screen');if(s)s.remove();" onerror="var s=document.getElementById('splash-screen');if(s)s.remove();"></video>
     <p style="margin-top:14px;font-size:12px;font-weight:800;letter-spacing:0.08em;color:#0f294a;">TODO EN TABLAROCA</p>
   </div>
+  <script>
+    setTimeout(function () {
+      var s = document.getElementById('splash-screen');
+      if (s) s.remove();
+    }, 2500);
+  </script>
   
   <div id="toast" class="toast hidden">Listo</div>
 
@@ -884,7 +890,616 @@
         <div id="hub-saved-list" class="hidden" style="margin-top:12px;border-top:1px solid var(--border-soft);padding-top:10px;"></div>
       </div>
     </div>
-      <script>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 3: DISEÑO Y MEDIDAS 3D                                        -->
+    <!-- ===================================================================== -->
+    <section id="view-diseno" class="tab-view hidden">
+      <div class="design-layout">
+
+        <!-- PANEL LATERAL DE CONTROLES -->
+        <aside class="sidebar-panel">
+
+          <div class="sec-box">
+            <h2 class="sec-title">
+              <span>1. Medidas Generales del Clóset (m)</span>
+              <span style="font-size:10px;color:#059669;text-transform:none;">5 piezas + hueco 63×75 cm</span>
+            </h2>
+            <div class="grid-3">
+              <div class="field">
+                <label for="cfg-W">Ancho Total</label>
+                <input type="number" id="cfg-W" step="0.01" min="0.90" max="6.00" value="1.76" />
+              </div>
+              <div class="field">
+                <label for="cfg-D">Fondo (Prof.)</label>
+                <input type="number" id="cfg-D" step="0.01" min="0.35" max="1.20" value="0.55" />
+              </div>
+              <div class="field">
+                <label for="cfg-L">Altura Izq.</label>
+                <input type="number" id="cfg-L" step="0.01" min="1.80" max="3.80" value="2.30" />
+              </div>
+              <div class="field">
+                <label for="cfg-R">Altura Der.</label>
+                <input type="number" id="cfg-R" step="0.01" min="1.80" max="4.50" value="2.80" />
+              </div>
+              <div class="field">
+                <label for="cfg-zapY">Alt. Zapatero</label>
+                <input type="number" id="cfg-zapY" step="0.01" min="0.15" max="0.60" value="0.30" />
+              </div>
+              <div class="field">
+                <label for="cfg-divLeft">Divisor Izq.</label>
+                <input type="number" id="cfg-divLeft" step="0.01" min="0.50" max="4.00" value="1.10" />
+              </div>
+              <div class="field">
+                <label for="cfg-midY">Entrepaño Y</label>
+                <input type="number" id="cfg-midY" step="0.01" min="1.20" max="2.20" value="1.72" />
+              </div>
+              <div class="field">
+                <label for="cfg-cajY">Tapa Cajonera</label>
+                <input type="number" id="cfg-cajY" step="0.01" min="0.70" max="1.50" value="1.12" />
+              </div>
+              <div class="field">
+                <label for="cfg-tuboY">Altura Tubo</label>
+                <input type="number" id="cfg-tuboY" step="0.01" min="1.40" max="2.15" value="1.82" />
+              </div>
+            </div>
+
+            <div class="grid-2" style="margin-top:8px;">
+              <div class="field">
+                <label for="sel-board-type">Tipo de Placa / Panel</label>
+                <select id="sel-board-type">
+                  <option value="tablaroca_std" selected>Tablaroca Estándar 1/2" (12.7 mm)</option>
+                  <option value="tablaroca_rh">Tablaroca RH Antihumedad 1/2"</option>
+                  <option value="durock">Panel Cemento Durock 1/2"</option>
+                  <option value="mdf">Panel MDF Carpintería 18 mm</option>
+                </select>
+              </div>
+              <div class="field" style="display:flex;align-items:flex-end;">
+                <label style="display:flex;align-items:center;gap:6px;background:#fef3c7;border:1px solid #fcd34d;padding:6px 8px;border-radius:8px;width:100%;cursor:pointer;color:#92400e;margin:0;">
+                  <input type="checkbox" id="chk-drawer-slot" checked style="width:14px;height:14px;margin:0;" />
+                  <span style="font-size:10.5px;font-weight:800;">Guía Hueco Cajonera</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="sec-box">
+            <div class="sec-title">
+              <span>2. Piezas y Estructuras (<span id="elements-count">6</span>)</span>
+              <div style="display:flex;flex-wrap:wrap;gap:4px;">
+                <button type="button" class="btn btn-sm quick-add-btn" data-add="shelf">+ Repisa</button>
+                <button type="button" class="btn btn-sm quick-add-btn" data-add="partition">+ Divisor</button>
+                <button type="button" class="btn btn-sm quick-add-btn" data-add="wall">+ Muro 2C</button>
+                <button type="button" class="btn btn-sm quick-add-btn" data-add="rod">+ Tubo</button>
+              </div>
+            </div>
+            <div id="elements-list" class="el-list"></div>
+          </div>
+
+          <div class="sec-box" style="background:#ecfdf5;border-color:#a7f3d0;">
+            <div class="sec-title" style="color:#065f46;">
+              <span>3. Editar Pieza Seleccionada</span>
+              <div style="display:flex;gap:5px;">
+                <button type="button" id="btn-dup-el" class="btn btn-sm btn-emerald">Duplicar</button>
+                <button type="button" id="btn-del-el" class="btn btn-sm btn-red">Borrar</button>
+              </div>
+            </div>
+            <div id="inspector-fields">
+              <div class="field" style="margin-bottom:8px;">
+                <label for="el-name">Nombre / Etiqueta</label>
+                <input type="text" id="el-name" />
+              </div>
+              <div class="grid-3" style="margin-bottom:8px;">
+                <div class="field"><label for="el-x">Posición X (m)</label><input type="number" id="el-x" step="0.01" /></div>
+                <div class="field"><label for="el-y">Altura Y (m)</label><input type="number" id="el-y" step="0.01" /></div>
+                <div class="field"><label for="el-z">Posición Z (m)</label><input type="number" id="el-z" step="0.01" /></div>
+              </div>
+              <div class="grid-3" style="margin-bottom:8px;">
+                <div class="field"><label for="el-w">Largo / Esp. X (m)</label><input type="number" id="el-w" step="0.01" min="0.02" /></div>
+                <div class="field"><label for="el-h">Alto / Esp. Y (m)</label><input type="number" id="el-h" step="0.01" min="0.02" /></div>
+                <div class="field"><label for="el-d">Fondo Z (m)</label><input type="number" id="el-d" step="0.01" min="0.02" /></div>
+              </div>
+              <div class="grid-2">
+                <div class="field">
+                  <label for="el-faces">Forrado de Placa</label>
+                  <select id="el-faces">
+                    <option value="2">2 Caras + Cantos</option>
+                    <option value="1">1 Cara Frontal</option>
+                    <option value="0">Solo Estructura Metal</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="el-gauge">Calibre Bastidor</label>
+                  <select id="el-gauge">
+                    <option value="26">Calibre 26</option>
+                    <option value="20">Calibre 20</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </aside>
+
+        <!-- VISOR 3D INTERACTIVO -->
+        <div id="visor-card" class="visor-card">
+          <div class="visor-toolbar">
+            <div class="btn-group">
+              <button type="button" class="cam-btn active" data-view="3d">3D</button>
+              <button type="button" class="cam-btn" data-view="frente">Frontal</button>
+              <button type="button" class="cam-btn" data-view="lado">Lateral</button>
+              <button type="button" class="cam-btn" data-view="superior">Superior</button>
+              <button type="button" class="cam-btn" data-view="solo" style="color:#b91c1c;">Corte Estructural</button>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;">
+              <button type="button" id="btn-layer-metal" class="layer-btn"><span class="dot" style="background:#dc2626;"></span>Bastidor Metal</button>
+              <button type="button" id="btn-layer-placas" class="layer-btn"><span class="dot" style="background:#d97706;"></span>Placas Yeso</button>
+              <button type="button" id="btn-layer-muros" class="layer-btn"><span class="dot" style="background:#78716c;"></span>Muros Existentes</button>
+              <button type="button" id="btn-layer-cotas" class="layer-btn"><span class="dot" style="background:#0f294a;"></span>Cotas</button>
+              <button type="button" id="btn-visor-fullscreen" class="btn btn-navy btn-sm" style="color:#fcd34d;">⛶ Pantalla Completa</button>
+            </div>
+          </div>
+
+          <div id="visor-wrap">
+            <div class="fs-top-bar">
+              <div class="fs-cam-strip">
+                <strong style="font-size:12px;color:#fcd34d;margin-right:6px;">Visor 3D</strong>
+                <button type="button" class="fs-chip fs-cam-btn active" data-view="3d">3D</button>
+                <button type="button" class="fs-chip fs-cam-btn" data-view="frente">Frontal</button>
+                <button type="button" class="fs-chip fs-cam-btn" data-view="lado">Lateral</button>
+                <button type="button" class="fs-chip fs-cam-btn" data-view="superior">Superior</button>
+                <button type="button" class="fs-chip fs-cam-btn" data-view="solo">Solo Estructura</button>
+                <button type="button" id="fs-layer-metal" class="fs-chip">Metal</button>
+                <button type="button" id="fs-layer-placas" class="fs-chip">Placas</button>
+                <button type="button" id="fs-layer-muros" class="fs-chip">Muros</button>
+                <button type="button" id="fs-layer-cotas" class="fs-chip">Cotas</button>
+              </div>
+              <button type="button" id="btn-exit-fullscreen" class="btn btn-red-solid" style="padding:8px 14px;font-size:12px;">
+                ✕ Salir Pantalla Completa
+              </button>
+            </div>
+
+            <canvas id="canvas-3d"></canvas>
+
+            <div class="hud-top">
+              <small>Clóset Abierto en Obra Ligera — Bastidor Frontal y Trasero</small>
+              <strong id="hud-main">Ancho: 1.76 m × Fondo: 0.55 m</strong>
+              <span id="hud-sub">Izq: 1.10 m (Tubo Y=1.82 m) | Der: 0.66 m | Hueco Cajonera: 63 × 75 × 55 cm</span>
+            </div>
+
+            <div id="fs-float-panel" class="fs-float-panel">
+              <div class="fs-float-head">
+                <strong style="font-size:12px;color:var(--navy);">⚙ Editar Piezas</strong>
+                <button type="button" id="btn-fs-toggle-body" class="btn btn-sm btn-navy">Ocultar</button>
+              </div>
+              <div id="fs-float-body" style="margin-top:9px;display:flex;flex-direction:column;gap:8px;">
+                <div class="grid-3">
+                  <div class="field"><label>Ancho W</label><input type="number" id="fs-cfg-W" step="0.01" value="1.76" /></div>
+                  <div class="field"><label>Fondo D</label><input type="number" id="fs-cfg-D" step="0.01" value="0.55" /></div>
+                  <div class="field"><label>Alt. Izq L</label><input type="number" id="fs-cfg-L" step="0.01" value="2.30" /></div>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:4px;">
+                  <button type="button" class="btn btn-sm quick-add-btn" data-add="shelf">+ Repisa</button>
+                  <button type="button" class="btn btn-sm quick-add-btn" data-add="partition">+ Divisor</button>
+                  <button type="button" class="btn btn-sm quick-add-btn" data-add="wall">+ Muro 2C</button>
+                  <button type="button" class="btn btn-sm quick-add-btn" data-add="rod">+ Tubo</button>
+                </div>
+                <div style="background:#ecfdf5;border:1px solid #a7f3d0;padding:8px;border-radius:9px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:4px;">
+                    <span id="fs-sel-title" style="font-size:11px;font-weight:800;color:#065f46;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:170px;">Pieza</span>
+                    <div style="display:flex;gap:3px;">
+                      <button type="button" id="fs-dup-btn" class="btn btn-sm btn-emerald">Dup</button>
+                      <button type="button" id="fs-del-btn" class="btn btn-sm btn-red">Borrar</button>
+                    </div>
+                  </div>
+                  <div class="grid-3" style="margin-bottom:6px;">
+                    <div class="field"><label>Pos X</label><input type="number" id="fs-x" step="0.01" /></div>
+                    <div class="field"><label>Alt Y</label><input type="number" id="fs-y" step="0.01" /></div>
+                    <div class="field"><label>Pos Z</label><input type="number" id="fs-z" step="0.01" /></div>
+                  </div>
+                  <div class="grid-3" style="margin-bottom:6px;">
+                    <div class="field"><label>Ancho X</label><input type="number" id="fs-w" step="0.01" min="0.02" /></div>
+                    <div class="field"><label>Alto Y</label><input type="number" id="fs-h" step="0.01" min="0.02" /></div>
+                    <div class="field"><label>Fondo Z</label><input type="number" id="fs-d" step="0.01" min="0.02" /></div>
+                  </div>
+                  <div class="grid-2">
+                    <div class="field">
+                      <label>Forrado Placa</label>
+                      <select id="fs-faces">
+                        <option value="2">2 Caras + Cantos</option>
+                        <option value="1">1 Cara Frontal</option>
+                        <option value="0">Solo Metal</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label>Calibre</label>
+                      <select id="fs-gauge">
+                        <option value="26">Calibre 26</option>
+                        <option value="20">Calibre 20</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="zoom-controls">
+              <button type="button" id="btn-zoom-in" class="btn btn-sm">+</button>
+              <button type="button" id="btn-zoom-out" class="btn btn-sm">−</button>
+              <button type="button" id="btn-zoom-reset" class="btn btn-sm">Centrar</button>
+            </div>
+
+            <div class="legend-bar">
+              <span class="legend-item"><span class="swatch" style="background:#dc2626;"></span>Bastidor Frontal y Trasero (55 cm)</span>
+              <span class="legend-item"><span id="legend-board-swatch" class="swatch" style="background:#e6e0d7;border:1px solid #94a3b8;"></span><span id="legend-board-text">Tablaroca Estándar 1/2"</span></span>
+              <span class="legend-item"><span class="swatch" style="background:#d6cbbd;border:1px solid #78716c;"></span>Muros Existentes</span>
+              <span class="legend-item"><span class="swatch" style="background:#fef3c7;border:1px dashed #b45309;"></span>Hueco Cajonera: 63×75×55 cm</span>
+            </div>
+          </div>
+
+          <div class="kpi-strip">
+            <div class="kpi-box">
+              <small>Área Total de Placa</small>
+              <strong id="kpi-area">0.00 m²</strong>
+            </div>
+            <div class="kpi-box">
+              <small>Hojas (1.22 × 2.44 m)</small>
+              <strong id="kpi-sheets">0 hojas</strong>
+            </div>
+            <div class="kpi-box">
+              <small>Perfiles (Canales + Postes)</small>
+              <strong id="kpi-profiles">0 pzas</strong>
+            </div>
+            <div class="kpi-box" style="background:#fffbeb;border-color:#fde68a;">
+              <small style="color:#92400e;">Hueco Cajonera Libre</small>
+              <strong id="kpi-slot" style="color:#78350f;">63 × 75 × 55 cm</strong>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 2: TRAZO 2D INTERACTIVO A ESCALA (EN METROS)                  -->
+    <!-- ===================================================================== -->
+    <section id="view-plano2d" class="tab-view hidden">
+      <div class="design-layout">
+        <aside class="sidebar-panel">
+          <div class="sec-box">
+            <h2 class="sec-title">
+              <span>Trazo 2D a Escala (Metros)</span>
+              <span style="font-size:10px;color:#059669;text-transform:none;">Cuadrícula 1 cuadro = 0.25 m</span>
+            </h2>
+            <p style="font-size:11.5px;color:var(--muted);margin:0 0 10px;line-height:1.4;">
+              Haz clic y arrastra en el lienzo para trazar segmentos, o agrega líneas manualmente y envíalas al modelo 3D y al presupuesto.
+            </p>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+              <button type="button" id="btn-2d-add-line" class="btn btn-navy btn-sm">+ Agregar Línea</button>
+              <button type="button" id="btn-2d-load-closet" class="btn btn-sm">Cargar Planta Clóset</button>
+              <button type="button" id="btn-2d-clear" class="btn btn-sm btn-red">Limpiar 2D</button>
+            </div>
+            <button type="button" id="btn-2d-send-3d" class="btn btn-emerald-solid" style="width:100%;">
+              Enviar Trazos 2D al Modelo 3D y Cotizar
+            </button>
+          </div>
+
+          <div class="sec-box" style="background:#eff6ff;border-color:#bfdbfe;">
+            <div class="sec-title" style="color:#1e40af;">
+              <span>Propiedades de Línea Seleccionada</span>
+              <button type="button" id="btn-2d-del-line" class="btn btn-sm btn-red">Borrar</button>
+            </div>
+            <div id="line2d-editor">
+              <div class="field" style="margin-bottom:8px;">
+                <label for="l2d-label">Etiqueta del Tramo</label>
+                <input type="text" id="l2d-label" placeholder="Ej. Muro sala, Cajillo TV..." style="text-align:left;" />
+              </div>
+              <div class="grid-3" style="margin-bottom:8px;">
+                <div class="field"><label for="l2d-len">Largo (m)</label><input type="number" id="l2d-len" step="0.05" min="0.10" /></div>
+                <div class="field"><label for="l2d-height">Alto (m)</label><input type="number" id="l2d-height" step="0.05" min="0.10" /></div>
+                <div class="field"><label for="l2d-depth">Fondo/Esp (m)</label><input type="number" id="l2d-depth" step="0.01" min="0.05" /></div>
+              </div>
+              <div class="field">
+                <label for="l2d-system">Tipo de Sistema Constructivo</label>
+                <select id="l2d-system">
+                  <option value="muro_2c">Muro Tablaroca 2 Caras</option>
+                  <option value="muro_1c">Muro Tablaroca 1 Cara (Forro)</option>
+                  <option value="durock">Muro Exterior Durock</option>
+                  <option value="cajillo">Cajillo / Faldón Decorativo</option>
+                  <option value="plafon">Plafón Liso Suspendido</option>
+                  <option value="lambrin">Lambrín WPC / PVC</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="sec-box">
+            <h3 class="sec-title"><span>Segmentos Trazados (<span id="l2d-count">0</span>)</span></h3>
+            <div id="l2d-list" class="el-list"></div>
+          </div>
+        </aside>
+
+        <div class="visor-card">
+          <div class="visor-toolbar">
+            <strong style="font-size:12px;color:var(--navy);">Plano Arquitectónico 2D en Planta (Vista Superior en Metros)</strong>
+            <span id="l2d-summary-badge" style="font-size:11px;font-weight:700;color:var(--muted);">Total lineal: 0.00 m | Área est.: 0.00 m²</span>
+          </div>
+          <div style="position:relative;width:100%;height:540px;background:#ffffff;">
+            <canvas id="canvas-2d" style="width:100%;height:100%;display:block;cursor:crosshair;touch-action:none;"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 4: GUÍA DE CORTES Y TRAZO EN OBRA                             -->
+    <!-- ===================================================================== -->
+    <section id="view-cortes" class="tab-view hidden">
+      <div class="card" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+        <div>
+          <h2 style="margin:0;font-size:16px;font-weight:800;">Despiece de Cortes en Centímetros y Secuencia de Instalación</h2>
+          <p style="margin:3px 0 0;font-size:12px;color:var(--muted);">Cortes exactos de bastidor frontal/trasero, travesaños y placas para ejecutar en obra.</p>
+        </div>
+        <button type="button" id="btn-copy-cutlist" class="btn btn-navy">Copiar Lista de Cortes</button>
+      </div>
+
+      <div class="grid-2" style="gap:16px;">
+        <div class="card">
+          <h3 style="margin:0 0 10px;font-size:13px;font-weight:800;color:#b91c1c;">1. Estructura Metálica (Bastidor Frontal, Trasero y Travesaños)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Elemento / Pieza</th>
+                  <th>Perfil</th>
+                  <th class="td-center">Cant.</th>
+                  <th class="td-right">Corte (cm)</th>
+                </tr>
+              </thead>
+              <tbody id="cutlist-metal-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin:0 0 10px;font-size:13px;font-weight:800;color:var(--navy);">2. Placas de Yeso / Panel (2 Caras + Cantos Frontales)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Elemento / Pieza</th>
+                  <th class="td-center">Forro</th>
+                  <th class="td-right">Dimensiones de Corte</th>
+                  <th class="td-right">Área</th>
+                </tr>
+              </thead>
+              <tbody id="cutlist-board-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 12px;font-size:13px;font-weight:800;">3. Secuencia de Instalación en Sitio</h3>
+        <div class="steps-grid">
+          <div class="step-card">
+            <h4>1. Trazo sobre Muros Existentes</h4>
+            <p>Nivelar con láser sobre los muros existentes: maletero, zapatero, divisor vertical, entrepaño y tapa de cajonera.</p>
+          </div>
+          <div class="step-card">
+            <h4>2. Bastidores Trasero y Frontal</h4>
+            <p>Fijar canal trasero pegado al muro de fondo y canal frontal mediante taquete y tornillo cada 40 cm.</p>
+          </div>
+          <div class="step-card">
+            <h4>3. Travesaños y Divisor Central</h4>
+            <p>Armar retícula interna con travesaños de poste entre bastidores frontal y trasero y colocar el divisor vertical.</p>
+          </div>
+          <div class="step-card">
+            <h4>4. Módulo Derecho y Hueco Cajonera</h4>
+            <p>Instalar tapa de cajonera y entrepaño medio dejando libre el nicho inferior para la cajonera independiente.</p>
+          </div>
+          <div class="step-card">
+            <h4>5. Forrado de Placa y Esquineros</h4>
+            <p>Atornillar placa de 1/2" con tornillo #6×1" cada 25 cm y colocar esquinero metálico en todos los cantos frontales.</p>
+          </div>
+          <div class="step-card">
+            <h4>6. Encintado, Pasta y Accesorios</h4>
+            <p>Aplicar cinta de refuerzo, 2 capas de pasta Redimix, lijado y montaje de tubo cromado colgador.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 1: DATOS DEL CLIENTE Y PROPUESTA                              -->
+    <!-- ===================================================================== -->
+    <section id="view-cotizacion" class="tab-view hidden">
+      <div class="card">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;border-bottom:1px solid var(--border-soft);padding-bottom:10px;">
+          <div>
+            <h2 style="margin:0;font-size:15px;font-weight:800;color:var(--navy);">Datos del Cliente y Obra</h2>
+            <p style="margin:2px 0 0;font-size:11.5px;color:var(--muted);">Completa los datos del cliente y pasa al trazo 2D o diseño 3D.</p>
+          </div>
+          <div class="field" style="width:150px;">
+            <label for="inp-folio">Folio Cotización</label>
+            <input type="text" id="inp-folio" value="COT-2026-001" style="text-align:center;font-weight:800;color:var(--navy);" />
+          </div>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:12px;">
+          <button type="button" id="btn-new-client" class="btn btn-sm">+ Nuevo Cliente</button>
+          <button type="button" id="btn-save-quote" class="btn btn-sm btn-emerald-solid">💾 Guardar Presupuesto</button>
+        </div>
+
+        <div class="grid-3" style="margin-bottom:12px;">
+          <div class="field">
+            <label for="inp-project-name">Nombre del Proyecto</label>
+            <input type="text" id="inp-project-name" placeholder="Ej. Clóset Abierto en Tablaroca" style="text-align:left;" />
+          </div>
+          <div class="field">
+            <label for="inp-client-name">Nombre del Cliente</label>
+            <input type="text" id="inp-client-name" placeholder="Nombre completo" style="text-align:left;" />
+          </div>
+          <div class="field">
+            <label for="inp-client-phone">Teléfono / WhatsApp Cliente</label>
+            <input type="text" id="inp-client-phone" placeholder="Ej. 733 123 4567" style="text-align:left;" />
+          </div>
+          <div class="field">
+            <label for="inp-client-address">Dirección / Ubicación de Obra</label>
+            <input type="text" id="inp-client-address" placeholder="Colonia, calle o referencia" style="text-align:left;" />
+          </div>
+          <div class="field">
+            <label for="inp-warranty">Garantía de Instalación</label>
+            <input type="text" id="inp-warranty" value="1 año por escrito en estructura y juntas" style="text-align:left;" />
+          </div>
+          <div class="field">
+            <label for="inp-notes">Notas Técnicas / Observaciones</label>
+            <input type="text" id="inp-notes" placeholder="Observaciones del trabajo" style="text-align:left;" />
+          </div>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
+          <button type="button" id="btn-go-2d" class="btn btn-navy" style="flex:1;padding:11px;">Continuar a 2. Trazo 2D (m) →</button>
+          <button type="button" id="btn-go-3d" class="btn btn-emerald-solid" style="flex:1;padding:11px;">Ir a 3. Diseño 3D →</button>
+        </div>
+      </div>
+
+      <!-- Controles internos ocultos para mantener el cálculo sincronizado -->
+      <div class="hidden">
+        <input type="number" id="inp-waste" value="10" />
+        <input type="checkbox" id="chk-iva" checked />
+        <select id="sel-saved-quotes"></select>
+        <button type="button" id="btn-load-quote"></button>
+        <button type="button" id="btn-del-saved-quote"></button>
+        <button type="button" id="btn-add-row"></button>
+        <button type="button" id="btn-recalc-auto"></button>
+        <button type="button" id="btn-export-csv"></button>
+        <table>
+          <tbody id="quote-tbody"></tbody>
+          <tfoot>
+            <tr id="foot-iva-row">
+              <td id="foot-subtotal"></td>
+              <td id="foot-iva"></td>
+              <td id="foot-total"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <div class="two-col-grid">
+        <div class="card">
+          <div class="no-print" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:14px;">
+            <div class="grid-2" style="flex:1;min-width:260px;">
+              <div class="field">
+                <label for="inp-delivery-time">Tiempo de Entrega</label>
+                <input type="text" id="inp-delivery-time" value="3 a 4 días hábiles" style="text-align:left;" />
+              </div>
+              <div class="field">
+                <label for="inp-payment-terms">Condiciones de Pago</label>
+                <input type="text" id="inp-payment-terms" value="60% anticipo, 40% al finalizar" style="text-align:left;" />
+              </div>
+            </div>
+            <button type="button" id="btn-print-proposal" class="btn btn-navy">Imprimir / Guardar PDF</button>
+          </div>
+
+          <div id="printable-proposal" class="proposal-doc">
+            <div class="prop-head">
+              <div>
+                <span class="prop-tag">Todo En Tablaroca</span>
+                <h2 id="prop-title" style="margin:6px 0 3px;font-size:18px;font-weight:800;">Presupuesto de Obra</h2>
+                <p style="margin:0;font-size:11.5px;color:var(--muted);">Sistema ligero con bastidor metálico galvanizado y placa de alta resistencia.</p>
+              </div>
+              <div style="text-align:right;font-size:11.5px;color:#475569;flex-shrink:0;">
+                <strong style="color:var(--navy);font-size:13px;" id="prop-folio-display">Folio: COT-2026-001</strong><br/>
+                <strong style="color:var(--text);">Fecha: <span id="prop-date"></span></strong><br/>
+                Vigencia: 15 días naturales
+              </div>
+            </div>
+
+            <div class="grid-2" style="margin-bottom:14px;font-size:11.5px;">
+              <div style="background:#f8fafc;padding:10px;border-radius:10px;border:1px solid var(--border-soft);">
+                <strong style="font-size:10px;text-transform:uppercase;color:var(--muted);">Cliente y Obra</strong>
+                <div id="prop-client" style="font-size:13px;font-weight:800;margin:3px 0;">Cliente Residencial</div>
+                <div id="prop-phone-display" style="color:#334155;"></div>
+                <div id="prop-address-display" style="color:#334155;margin-bottom:3px;"></div>
+                <div><strong>Entrega:</strong> <span id="prop-delivery-display"></span></div>
+                <div><strong>Pago:</strong> <span id="prop-payment-display"></span></div>
+              </div>
+              <div style="background:#f8fafc;padding:10px;border-radius:10px;border:1px solid var(--border-soft);">
+                <strong style="font-size:10px;text-transform:uppercase;color:var(--muted);">Especificaciones del Proyecto</strong>
+                <div id="prop-specs" style="margin-top:4px;line-height:1.45;"></div>
+              </div>
+            </div>
+
+            <div class="table-wrap" style="margin-bottom:14px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Concepto</th>
+                    <th class="td-center">Unidad</th>
+                    <th class="td-right">Cant.</th>
+                    <th class="td-right">P. Unitario</th>
+                    <th class="td-right">Importe</th>
+                  </tr>
+                </thead>
+                <tbody id="prop-tbody"></tbody>
+              </table>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;font-size:11px;color:#475569;">
+              <div style="max-width:440px;line-height:1.45;">
+                <strong style="color:var(--text);">Alcances, Garantía y Notas:</strong><br/>
+                • <strong>Garantía:</strong> <span id="prop-warranty-display"></span><br/>
+                • <strong>Notas:</strong> <span id="prop-notes-display"></span>
+              </div>
+              <div style="min-width:220px;font-size:12px;">
+                <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+                  <span>Subtotal:</span><strong id="prop-subtotal" class="mono">$0.00</strong>
+                </div>
+                <div id="prop-iva-row" style="display:flex;justify-content:space-between;margin-bottom:6px;">
+                  <span>IVA (16%):</span><strong id="prop-iva" class="mono">$0.00</strong>
+                </div>
+                <div style="display:flex;justify-content:space-between;padding-top:6px;border-top:2px solid var(--navy);font-size:14px;font-weight:800;color:var(--navy);">
+                  <span>TOTAL:</span><span id="prop-total" class="mono">$0.00 MXN</span>
+                </div>
+              </div>
+            </div>
+
+            <div style="margin-top:24px;padding-top:14px;border-top:1px dashed var(--border);display:grid;grid-template-columns:1fr 1fr;gap:24px;text-align:center;font-size:11px;color:#475569;">
+              <div>
+                <div style="height:28px;border-bottom:1px solid #94a3b8;margin:0 24px 5px;"></div>
+                <strong>Todo En Tablaroca</strong><br/>Elaboró Presupuesto
+              </div>
+              <div>
+                <div style="height:28px;border-bottom:1px solid #94a3b8;margin:0 24px 5px;"></div>
+                <strong id="prop-sign-client">Firma de Aceptación del Cliente</strong><br/>Autorización de Obra y Anticipo
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+            <div>
+              <h3 style="margin:0;font-size:14px;font-weight:800;">Resumen para WhatsApp</h3>
+              <p style="margin:2px 0 0;font-size:11.5px;color:var(--muted);">Listo para copiar y enviar al cliente.</p>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" id="btn-refresh-wa" class="btn btn-sm">Regenerar</button>
+              <button type="button" id="btn-copy-wa" class="btn btn-sm btn-emerald-solid">Copiar WhatsApp</button>
+            </div>
+          </div>
+          <textarea id="wa-textarea" rows="23" class="wa-box"></textarea>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <textarea id="clipboard-buffer" style="position:fixed;left:-9999px;top:0;opacity:0;" aria-hidden="true"></textarea>
+
+  <script>
     (function () {
       'use strict';
 
@@ -1092,7 +1707,7 @@
         ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(text, mx, my + 0.5);
         ctx.restore();
-        }
+      }
 
       function renderScene() {
         var cw = canvas.width || 600, ch = canvas.height || 560;
@@ -1282,7 +1897,7 @@
 
       function selectElement(id) {
         selectedId = id; renderElementsList(); syncInspectorUI(); requestAnimationFrame(renderScene);
-                                         }
+      }
 
       function renderElementsList() {
         var list = document.getElementById('elements-list');
@@ -1390,7 +2005,8 @@
           return '• ' + r.qty + ' pzas de ' + r.cut + ' — ' + r.piece;
         })).concat(['']).concat(boardRows.map(function (r) {
           return '• ' + r.piece + ': ' + r.cut + ' (' + r.area + ')';
-        })).join('\n');
+        })).join('
+');
       }
 
       function computeAndSyncAll() {
@@ -1446,7 +2062,7 @@
         var useIva = document.getElementById('chk-iva').checked;
         var iva = useIva ? subtotal * 0.16 : 0;
         return { subtotal: subtotal, iva: iva, total: subtotal + iva, useIva: useIva };
-          }
+      }
 
       function renderQuoteTable() {
         var tbody = document.getElementById('quote-tbody');
@@ -1519,7 +2135,8 @@
         wa.push('✅ *TOTAL ESTIMADO: ' + fmtMoney(t.total) + ' MXN*');
         wa.push('⏱️ *Entrega:* ' + document.getElementById('inp-delivery-time').value);
         wa.push('💳 *Pago:* ' + document.getElementById('inp-payment-terms').value);
-        document.getElementById('wa-textarea').value = wa.join('\n');
+        document.getElementById('wa-textarea').value = wa.join('
+');
       }
 
       // MOTOR 2D
@@ -1589,7 +2206,7 @@
         document.getElementById('l2d-height').value = selObj.height.toFixed(2);
         document.getElementById('l2d-depth').value = selObj.depth.toFixed(2);
         document.getElementById('l2d-system').value = selObj.system;
-            }
+      }
 
       function snapMeters(px, py) {
         var ppm = 140;
@@ -1733,7 +2350,8 @@
 
       document.getElementById('btn-download-html').addEventListener('click', function () {
         if (visorWrap.classList.contains('is-fullscreen')) exitFullscreen();
-        var blob = new Blob(['<!DOCTYPE html>\n' + document.documentElement.outerHTML], { type: 'text/html;charset=utf-8' });
+        var blob = new Blob(['<!DOCTYPE html>
+' + document.documentElement.outerHTML], { type: 'text/html;charset=utf-8' });
         var url = URL.createObjectURL(blob), a = document.createElement('a');
         a.href = url; a.download = 'cotizador_tablaroca.html'; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
         showToast('HTML descargado');
