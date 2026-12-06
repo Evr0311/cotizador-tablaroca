@@ -791,9 +791,10 @@
   </style>
 </head>
 <body>
+
   <!-- ANIMACIÓN DE ENTRADA -->
   <div id="splash-screen" class="splash-screen">
-    <video id="splash-video" class="splash-video" src="logo_fade_chime.mp4" autoplay playsinline></video>
+    <video id="splash-video" class="splash-video" src="logo_fade_chime.mp4" autoplay muted playsinline></video>
     <p style="margin-top:14px;font-size:12px;font-weight:800;letter-spacing:0.08em;color:#0f294a;">TODO EN TABLAROCA</p>
   </div>
   
@@ -833,8 +834,10 @@
       </div>
     </div>
   </header>
+
+  <main class="main-wrap">
     <!-- PANEL DE INICIO RÁPIDO: NUEVA COTIZACIÓN O GUARDADAS -->
-    <div id="home-hub" class="home-hub no-print">
+    <div id="home-hub" class="home-hub no-print" style="position:relative;z-index:20;">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
         <div>
           <strong style="font-size:14px;color:var(--navy);">¿Qué deseas hacer hoy?</strong>
@@ -859,9 +862,7 @@
         <div id="hub-saved-list" class="hidden" style="margin-top:12px;border-top:1px solid var(--border-soft);padding-top:10px;"></div>
       </div>
     </div>
-  
-  <main class="main-wrap">
-
+    
     <!-- ===================================================================== -->
     <!-- PESTAÑA 1: DISEÑO Y MEDIDAS 3D                                        -->
     <!-- ===================================================================== -->
