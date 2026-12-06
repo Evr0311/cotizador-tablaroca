@@ -835,7 +835,7 @@
     </div>
   </header>
 
-  <main class="main-wrap">
+    <main class="main-wrap">
     <!-- PANEL DE INICIO RÁPIDO: NUEVA COTIZACIÓN O GUARDADAS -->
     <div id="home-hub" class="home-hub no-print" style="position:relative;z-index:20;">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
@@ -3294,14 +3294,23 @@
       (function initSplashAndHub() {
         var splash = document.getElementById('splash-screen');
         var vid = document.getElementById('splash-video');
+        var btnSave = document.getElementById('btn-save-quote');
+     if (btnSave) {
+       btnSave.addEventListener('click', function () {
+         setTimeout(renderHubSavedList, 100);
+       });
+     }
+        
 
-        function closeSplash() {
-          if (!splash || splash.classList.contains('fade-out')) return;
-          splash.classList.add('fade-out');
-          setTimeout(function () {
-            if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
-          }, 650);
-        }
+       function closeSplash() {
+       if (!splash || splash.classList.contains('fade-out')) return;
+       splash.classList.add('fade-out');
+       splash.style.pointerEvents = 'none';
+       setTimeout(function () {
+         if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
+       }, 650);
+             }
+        
 
         if (vid) {
           vid.addEventListener('ended', closeSplash);
