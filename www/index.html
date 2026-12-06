@@ -813,17 +813,11 @@
 </head>
 <body class="start-mode tab-cotizacion-active">
 
-  <!-- ANIMACIÓN DE ENTRADA CON CIERRE BLINDADO -->
-  <div id="splash-screen" class="splash-screen" onclick="this.remove()">
-    <video id="splash-video" class="splash-video" src="logo_fade_chime.mp4" autoplay muted playsinline onended="var s=document.getElementById('splash-screen');if(s)s.remove();" onerror="var s=document.getElementById('splash-screen');if(s)s.remove();"></video>
+  <!-- ANIMACIÓN DE ENTRADA -->
+  <div id="splash-screen" class="splash-screen">
+    <video id="splash-video" class="splash-video" src="logo_fade_chime.mp4" autoplay muted playsinline></video>
     <p style="margin-top:14px;font-size:12px;font-weight:800;letter-spacing:0.08em;color:#0f294a;">TODO EN TABLAROCA</p>
   </div>
-  <script>
-    setTimeout(function () {
-      var s = document.getElementById('splash-screen');
-      if (s) s.remove();
-    }, 2500);
-  </script>
   
   <div id="toast" class="toast hidden">Listo</div>
 
@@ -890,8 +884,7 @@
         <div id="hub-saved-list" class="hidden" style="margin-top:12px;border-top:1px solid var(--border-soft);padding-top:10px;"></div>
       </div>
     </div>
-
-    <!-- ===================================================================== -->
+     <!-- ===================================================================== -->
     <!-- PESTAÑA 3: DISEÑO Y MEDIDAS 3D                                        -->
     <!-- ===================================================================== -->
     <section id="view-diseno" class="tab-view hidden">
@@ -1498,8 +1491,7 @@
   </main>
 
   <textarea id="clipboard-buffer" style="position:fixed;left:-9999px;top:0;opacity:0;" aria-hidden="true"></textarea>
-
-  <script>
+    <script>
     (function () {
       'use strict';
 
@@ -2005,8 +1997,7 @@
           return '• ' + r.qty + ' pzas de ' + r.cut + ' — ' + r.piece;
         })).concat(['']).concat(boardRows.map(function (r) {
           return '• ' + r.piece + ': ' + r.cut + ' (' + r.area + ')';
-        })).join('
-');
+        })).join('\n');
       }
 
       function computeAndSyncAll() {
@@ -2135,8 +2126,7 @@
         wa.push('✅ *TOTAL ESTIMADO: ' + fmtMoney(t.total) + ' MXN*');
         wa.push('⏱️ *Entrega:* ' + document.getElementById('inp-delivery-time').value);
         wa.push('💳 *Pago:* ' + document.getElementById('inp-payment-terms').value);
-        document.getElementById('wa-textarea').value = wa.join('
-');
+        document.getElementById('wa-textarea').value = wa.join('\n');
       }
 
       // MOTOR 2D
@@ -2350,8 +2340,7 @@
 
       document.getElementById('btn-download-html').addEventListener('click', function () {
         if (visorWrap.classList.contains('is-fullscreen')) exitFullscreen();
-        var blob = new Blob(['<!DOCTYPE html>
-' + document.documentElement.outerHTML], { type: 'text/html;charset=utf-8' });
+        var blob = new Blob(['<!DOCTYPE html>\n' + document.documentElement.outerHTML], { type: 'text/html;charset=utf-8' });
         var url = URL.createObjectURL(blob), a = document.createElement('a');
         a.href = url; a.download = 'cotizador_tablaroca.html'; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
         showToast('HTML descargado');
