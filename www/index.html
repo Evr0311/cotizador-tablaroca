@@ -3253,22 +3253,32 @@
         showToast('Cargado: ' + rec.clientName);
       }
 
-      function startNewClientQuote() {
+            function startNewClientQuote() {
         var nextNum = readSavedQuotes().length + 2;
         document.getElementById('inp-folio').value = 'COT-2026-' + String(nextNum).padStart(3, '0');
+        document.getElementById('inp-project-name').value = '';
         document.getElementById('inp-client-name').value = '';
         document.getElementById('inp-client-phone').value = '';
         document.getElementById('inp-client-address').value = '';
-        cfg = { W: 1.76, D: 0.55, L: 2.30, R: 2.80, zapY: 0.30, divLeft: 1.10, midY: 1.72, cajY: 1.12, tuboY: 1.82, showDrawerSlot: true };
-        elements = buildClosetElementsFromCfg();
-        quoteRows = createDefaultQuoteRows();
-        selectedId = elements[0].id;
+        document.getElementById('inp-notes').value = '';
+
+        elements = [];
+        lines2D = [];
+        selectedId = null;
+        selectedLine2D = null;
+        quoteRows = [
+          { id: 'custom_' + Date.now(), name: '', unit: 'pza', qty: 1, price: 0, manualQty: true, manualPrice: true, manualName: true }
+        ];
+
         renderElementsList();
         syncInspectorUI();
+        if (typeof sync2DListAndEditor === 'function') sync2DListAndEditor();
+        if (typeof render2DPlanner === 'function') render2DPlanner();
         resizeCanvas();
         computeAndSyncAll();
-        showToast('Listo para capturar nuevo cliente');
-      }
+        showToast('Nueva cotización en blanco lista');
+            }
+      
             function refreshSavedQuotesDropdown() {
         var sel = document.getElementById('sel-saved-quotes');
         if (!sel) return;
@@ -3333,6 +3343,22 @@
           if (hub) hub.classList.add('hidden');
           if (typeof resizeCanvas === 'function') resizeCanvas();
         }
+        function volverAlMenuPrincipal() {
+          document.body.classList.add('start-mode');
+          var hub = document.getElementById('home-hub');
+          var hubBody = document.getElementById('home-hub-body');
+          var savedBox = document.getElementById('hub-saved-list');
+          if (hub) hub.classList.remove('hidden');
+          if (hubBody) hubBody.classList.remove('hidden');
+          if (savedBox) savedBox.classList.add('hidden');
+          renderHubSavedList();
+        }
+
+        var btnBackHome = document.getElementById('btn-back-home');
+        if (btnBackHome) {
+          btnBackHome.onclick = volverAlMenuPrincipal;
+        }
+        
 
         function renderHubSavedList() {
           var list = typeof readSavedQuotes === 'function' ? readSavedQuotes() : [];
